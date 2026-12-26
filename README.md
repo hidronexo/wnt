@@ -1,4 +1,4 @@
-<p align="center"><img src="wnt/resources/wnt.png" width="345" height="293" title="WNT Logo"></p>
+<p align="center"><img src="docs/wnt.png" width="345" height="293" title="WNT Logo"></p>
 
 # Water Network Tools (WNT)
 
