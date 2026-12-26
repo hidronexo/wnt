@@ -149,6 +149,8 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
         else:
             nodelayer = self.parameterAsSource(parameters, self.INPUT_NODES, context)
         efield = self.parameterAsString(parameters, self.FIELD_ELEVATION, context)
+        from .base import validate_terrain_target
+        validate_terrain_target(nodelayer, efield)
         tinlayer = self.parameterAsFile(parameters, self.INPUT_TIN, context)
         selected_surface_name = self.parameterAsString(parameters, self.SURFACE_NAME, context).strip()
         if not selected_surface_name and self.SURFACE_NAMES in parameters:

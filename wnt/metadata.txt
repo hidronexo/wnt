@@ -4,7 +4,7 @@ qgisMinimumVersion=3.38
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Water Network Modelling Utilities
-version=1.5.4
+version=1.6.0
 author=HIDRONEXO
 email=opensource@hidronexo.com
 tracker=https://github.com/hidronexo/wnt/issues
@@ -19,15 +19,22 @@ deprecated=False
 server=False
 about=A set of processes for modeling water networks. Starting from scratch or expanding an existing network, it is possible to import and export models, scenarios and other files for network analysis and optimization. Get Started: https://www.youtube.com/playlist?list=PLzE4DxrnNT-Fg0Ztku6jbIG8QEEOHqYEH
 changelog=
-    1.5.4
+    1.6.0
         Support QGIS 4 (Qt6): use scoped Qt and QGIS enums and declare supportsQt6.
+        Complete advanced hydraulic and report options; keep all EPANET 2.2-only settings together.
+        Restore six visible model-layer selectors and consecutive advanced option families in INP dialogs.
+        Import EPANET INP models as six typed and grouped model layers.
+        Store source INP and EPANET version provenance without the generic JSON field.
+        Export six model layers and edit EPANET options for new models.
+        Group energy, quality, reactions, stability, time and report options with conditional widgets.
+        Keep check-valve pipes in PIPES with status CV and preserve demand categories.
+        Use typed graph, merge, XML and result outputs; retain generic geometry workflows.
+        Validate solver references and publish Pipe Sizer and PPNO files safely.
+        Coordinate Spanish terminology and repair LandXML TIN CRS handling.
     1.5.3
         Interpret LandXML pipe-network coordinates as northing/easting when creating QGIS geometries.
     1.5.2
         Support TIN surfaces from LandXML 1.0, 1.1 and 1.2 files.
-        Transform node coordinates to the CRS declared by the LandXML surface.
-        Accept valid narrow TIN faces using stable area and degeneracy checks.
-        Refresh the TIN surface list when a LandXML file is selected.
     1.5.1
         Use plain text in plugin metadata for QGIS Plugins compatibility.
     1.5.0
