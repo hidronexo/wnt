@@ -1,10 +1,11 @@
 """Calculate node degrees for a network graph."""
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterFeatureSource)
+                       QgsProcessingParameterFeatureSource,
+                       QgsWkbTypes)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, add_missing_fields, feature_copy,
                    field_index, qfield, update_layer_attributes)
@@ -79,14 +80,14 @@ class NodeDegreesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Network node layer input'),
-                [Qgis.ProcessingSourceType.VectorPoint]
+                [QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Network links layer input'),
-                [Qgis.ProcessingSourceType.VectorLine]
+                [QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(
@@ -149,7 +150,7 @@ class NodeDegreesAlgorithm(WntProcessingAlgorithm):
         # CALCULATE DEGREES
         degrees = graph.node_degrees_from_records(node_ids, links)
 
-        field_def = qfield('degree', QMetaType.Type.Int)
+        field_def = qfield('degree', QVariant.Int)
         if output_mode == OUTPUT_MODE_UPDATE:
             try:
                 fields = add_missing_fields(nodelay, [field_def])
@@ -175,7 +176,7 @@ class NodeDegreesAlgorithm(WntProcessingAlgorithm):
                 self.OUTPUT_NODES,
                 context,
                 newfields,
-                Qgis.WkbType.Point,
+                QgsWkbTypes.Point,
                 nodelay.sourceCrs()
                 )
             for cnt, feature in enumerate(node_features, start=1):

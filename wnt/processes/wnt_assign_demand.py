@@ -1,16 +1,17 @@
 """Assign demand sources to target network nodes."""
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
-                       QgsFeature,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsFeature,
                        QgsField,
                        QgsFields,
                        QgsLineString,
                        QgsPoint,
+                       QgsProcessing,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
-                       QgsSpatialIndex)
+                       QgsSpatialIndex,
+                       QgsWkbTypes)
 from .base import (WntProcessingAlgorithm, missing_fields, numeric_value,
                    require_projected_crs, set_progress)
 from .messages import crs as log_crs
@@ -82,7 +83,7 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_SOURCE,
                 self.tr('Source layer'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
@@ -91,7 +92,7 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
                 self.tr('Source demand fields'),
                 None,
                 self.INPUT_SOURCE,
-                type=Qgis.ProcessingFieldParameterDataType.Numeric,
+                type=QgsProcessingParameterField.Numeric,
                 allowMultiple=True
                 )
             )
@@ -99,7 +100,7 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_TARGET,
                 self.tr('Target junctions layer (JUNCTIONS)'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
 
@@ -148,17 +149,17 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
 
         # OUTPUT LAYERS DEFINITION
         fields = QgsFields()
-        fields.append(QgsField('source', QMetaType.Type.QString))
-        fields.append(QgsField('target', QMetaType.Type.QString))
+        fields.append(QgsField('source', QVariant.String))
+        fields.append(QgsField('target', QVariant.String))
         for field in sfields:
-            fields.append(QgsField(field, QMetaType.Type.Double))
+            fields.append(QgsField(field, QVariant.Double))
 
         (assignment_sink, assignment_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_ASSIGNMENTS,
             context,
             fields,
-            Qgis.WkbType.LineString,
+            QgsWkbTypes.LineString,
             crs
         )
 
@@ -167,14 +168,14 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         existing_node_fields = set(tfields.names())
         for field in sfields:
             if field not in existing_node_fields:
-                node_fields.append(QgsField(field, QMetaType.Type.Double))
+                node_fields.append(QgsField(field, QVariant.Double))
 
         (node_sink, node_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_NODES,
             context,
             node_fields,
-            Qgis.WkbType.Point,
+            QgsWkbTypes.Point,
             crs
         )
 

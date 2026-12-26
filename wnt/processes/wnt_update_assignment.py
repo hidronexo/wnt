@@ -1,8 +1,9 @@
 """Update demand assignments after editing connection lines."""
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterFeatureSource)
+                       QgsProcessingParameterFeatureSource,
+                       QgsWkbTypes)
 from .base import (WntProcessingAlgorithm, missing_fields, numeric_value,
                    require_projected_crs)
 from .messages import crs as log_crs
@@ -75,21 +76,21 @@ class UpdateAssignmentAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_SOURCE,
                 self.tr('Source layer'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_TARGET,
                 self.tr('Target junctions layer (JUNCTIONS)'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_ASSIGNMENTS,
                 self.tr('Edited assignment layer'),
-                types=[Qgis.ProcessingSourceType.VectorLine]
+                types=[QgsProcessing.TypeVectorLine]
                 )
             )
 
@@ -144,7 +145,7 @@ class UpdateAssignmentAlgorithm(WntProcessingAlgorithm):
             self.OUTPUT_ASSIGNMENTS,
             context,
             alayer.fields(),
-            Qgis.WkbType.LineString,
+            QgsWkbTypes.LineString,
             crs
             )
         (target_sink, target_layer_id) = self.parameterAsSink(
@@ -152,7 +153,7 @@ class UpdateAssignmentAlgorithm(WntProcessingAlgorithm):
             self.OUTPUT_TARGETS,
             context,
             tlayer.fields(),
-            Qgis.WkbType.Point,
+            QgsWkbTypes.Point,
             crs
             )
 

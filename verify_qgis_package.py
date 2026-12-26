@@ -9,7 +9,8 @@ from zipfile import ZipFile
 
 
 def verify(archive):
-    from qgis.core import Qgis, QgsApplication
+    from qgis.core import (QgsApplication,
+                       QgsProcessingParameterDefinition)
     from qgis.PyQt.QtWidgets import QToolButton
     from qgis.PyQt.QtCore import QTranslator
     from processing.core.Processing import Processing
@@ -58,18 +59,18 @@ def verify(archive):
             for category in ('JUNCTIONS', 'RESERVOIRS', 'TANKS', 'PIPES', 'PUMPS', 'VALVES'):
                 key = 'INPUT_' + category
                 parameter = algorithm.parameterDefinition(key)
-                if key not in wrappers or parameter.flags() & Qgis.ProcessingParameterFlag.Advanced:
+                if key not in wrappers or parameter.flags() & QgsProcessingParameterDefinition.FlagAdvanced:
                     raise RuntimeError('Missing main layer selector: ' + key)
                 wrapper = wrappers[key]
                 widget = getattr(wrapper, 'widget', None) or wrapper.wrappedWidget()
                 if not widget.isVisible():
                     raise RuntimeError('Hidden main layer selector: ' + key)
             main = [p.name() for p in algorithm.parameterDefinitions()
-                    if not p.flags() & Qgis.ProcessingParameterFlag.Advanced]
+                    if not p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
             if main != list(algorithm.INPUTS.values()) + ['WORKFLOW', 'INPUT_EPANET', 'OUTPUT']:
                 raise RuntimeError('Incorrect main parameter order')
             advanced = [p.name() for p in algorithm.parameterDefinitions()
-                        if p.flags() & Qgis.ProcessingParameterFlag.Advanced]
+                        if p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
             if advanced != [name for _, names in algorithm.OPTION_GROUPS for name in names]:
                 raise RuntimeError('Incorrect advanced parameter order')
             families = [p.description().split(' — ')[0] for p in algorithm.parameterDefinitions() if ' — ' in p.description()]
@@ -84,7 +85,7 @@ def verify(archive):
                         'MASS_UNITS', 'TRACE_NODE', 'BULK_ORDER', 'WALL_ORDER', 'TANK_ORDER', 'GLOBAL_BULK',
                         'GLOBAL_WALL', 'LIMITING_CONCENTRATION', 'WALL_CORRELATION', 'DURATION', 'REPORT_STATUS',
                         'HYDRAULICS_MODE', 'HYDRAULICS_FILE', 'UNBALANCED_TRIALS', 'REPORT_NODE_IDS', 'REPORT_FIELDS'):
-                if key not in wrappers or not algorithm.parameterDefinition(key).flags() & Qgis.ProcessingParameterFlag.Advanced:
+                if key not in wrappers or not algorithm.parameterDefinition(key).flags() & QgsProcessingParameterDefinition.FlagAdvanced:
                     raise RuntimeError('Missing advanced option: ' + key)
             wrappers['WORKFLOW'].setValue(1)
             first_wrapper = wrappers[advanced[0]]

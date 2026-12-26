@@ -1,11 +1,13 @@
 """Six-category adapters for graph algorithms, retaining legacy entry points."""
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
-                       QgsFields,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsFields,
+                       QgsProcessing,
                        QgsProcessingException,
+                       QgsProcessingParameterDefinition,
                        QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterFeatureSource)
+                       QgsProcessingParameterFeatureSource,
+                       QgsWkbTypes)
 
 from .base import field_index, feature_copy, missing_fields, qfield, update_multiple_layer_fields_and_attributes
 from ..utils.utils_epanet_model import NODE_SECTIONS, LINK_SECTIONS, PHYSICAL_SECTIONS
@@ -17,10 +19,10 @@ def configure(algorithm):
     for name in ('INPUT_NODES', 'INPUT_LINES', 'OUTPUT_NODES', 'OUTPUT_LINES'):
         parameter = algorithm.parameterDefinition(name)
         if parameter is not None:
-            parameter.setFlags(parameter.flags() | Qgis.ProcessingParameterFlag.Hidden | Qgis.ProcessingParameterFlag.Optional)
+            parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagHidden | QgsProcessingParameterDefinition.FlagOptional)
     categories = LINK_SECTIONS if algorithm.name() == 'classify' else PHYSICAL_SECTIONS
     for section in categories:
-        geometry = Qgis.ProcessingSourceType.VectorPoint if section in NODE_SECTIONS else Qgis.ProcessingSourceType.VectorLine
+        geometry = QgsProcessing.TypeVectorPoint if section in NODE_SECTIONS else QgsProcessing.TypeVectorLine
         algorithm.addParameter(QgsProcessingParameterFeatureSource('INPUT_' + section, section, [geometry], optional=True))
         if algorithm.name() == 'network_to_graph':
             continue
@@ -86,8 +88,8 @@ def process(algorithm, parameters, context, feedback):
         applicable = ('orphan nodes', 'duplicate nodes') if section in NODE_SECTIONS else ('undefined node links', 'duplicate links', 'loops')
         return {'issues': '; '.join(key for key in applicable if identifier in problems[key])}
 
-    field_defs = ([qfield('degree', QMetaType.Type.Int)] if name == 'node_degrees' else
-                  [qfield('topology'), qfield('zone', QMetaType.Type.Int)] if name == 'classify' else [qfield('issues')])
+    field_defs = ([qfield('degree', QVariant.Int)] if name == 'node_degrees' else
+                  [qfield('topology'), qfield('zone', QVariant.Int)] if name == 'classify' else [qfield('issues')])
     result = {}
     edits = []
     for section, source in sources.items():
@@ -107,7 +109,7 @@ def process(algorithm, parameters, context, feedback):
                     fields.append(field)
             destinations = dict(parameters)
             destinations.setdefault(output, 'TEMPORARY_OUTPUT')
-            geometry = Qgis.WkbType.Point if section in NODE_SECTIONS else Qgis.WkbType.LineString
+            geometry = QgsWkbTypes.Point if section in NODE_SECTIONS else QgsWkbTypes.LineString
             sink, result[output] = algorithm.parameterAsSink(destinations, output, context, fields, geometry, source.sourceCrs())
             for feature in features[section]:
                 if feedback.isCanceled():

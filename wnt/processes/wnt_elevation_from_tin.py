@@ -1,9 +1,9 @@
 """Set node elevations from LandXML TIN surfaces."""
 
-from qgis.core import (Qgis,
-                       QgsCoordinateReferenceSystem,
+from qgis.core import (QgsCoordinateReferenceSystem,
                        QgsCoordinateTransform,
                        QgsFeatureSink,
+                       QgsProcessing,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
@@ -86,7 +86,7 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Node vector layer input'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(

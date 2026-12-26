@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
@@ -95,7 +95,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Junctions layer'),
-                [Qgis.ProcessingSourceType.VectorPoint]
+                [QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
@@ -112,7 +112,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Pipes layer'),
-                [Qgis.ProcessingSourceType.VectorLine]
+                [QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(

@@ -3,9 +3,8 @@
 import math
 import re
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
-                       QgsFeature,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsFeature,
                        QgsField,
                        QgsProcessingAlgorithm,
                        QgsProcessingException)
@@ -126,7 +125,7 @@ def parse_name_list(value):
     return [item.strip() for item in re.split(r"[,;]", value or "") if item.strip()]
 
 
-def qfield(name, field_type=QMetaType.Type.QString):
+def qfield(name, field_type=QVariant.String):
     """Build a QGIS field."""
     return QgsField(name, field_type)
 
@@ -343,7 +342,7 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
     def flags(self):
         """Run WNT algorithms on the main thread for safe layer/project edits."""
         flags = super().flags()
-        return flags | Qgis.ProcessingAlgorithmFlag.NoThreading
+        return flags | QgsProcessingAlgorithm.FlagNoThreading
 
     def parameterAsSource(self, parameters, name, context):
         aliases = {'INPUT_JUNCTIONS': 'INPUT_NODES', 'INPUT_PIPES': 'INPUT_LINES'}

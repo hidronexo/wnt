@@ -1,10 +1,10 @@
 """Import hydraulic results from EPANET toolkit runs."""
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
-                       QgsFeature,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsFeature,
                        QgsField,
                        QgsFields,
+                       QgsProcessingParameterDefinition,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFile)
@@ -136,7 +136,7 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
         )
         for name in (self.OUTPUT_NODES, self.OUTPUT_LINES, self.OUTPUT_NODE_QUALITY, self.OUTPUT_LINK_QUALITY):
             definition = self.parameterDefinition(name)
-            definition.setFlags(definition.flags() | Qgis.ProcessingParameterFlag.Hidden | Qgis.ProcessingParameterFlag.Optional)
+            definition.setFlags(definition.flags() | QgsProcessingParameterDefinition.FlagHidden | QgsProcessingParameterDefinition.FlagOptional)
         for section in PHYSICAL_SECTIONS:
             for quality in (False, True):
                 suffix = '_QUALITY' if quality else ''
@@ -306,30 +306,30 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
     @staticmethod
     def _hydraulic_node_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.Type.QString))
-        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
-        fields.append(QgsField("demand", QMetaType.Type.Double))
-        fields.append(QgsField("head", QMetaType.Type.Double))
-        fields.append(QgsField("pressure", QMetaType.Type.Double))
+        fields.append(QgsField("time", QVariant.String))
+        fields.append(QgsField("id", QVariant.String, len=max_label_len))
+        fields.append(QgsField("demand", QVariant.Double))
+        fields.append(QgsField("head", QVariant.Double))
+        fields.append(QgsField("pressure", QVariant.Double))
         return fields
 
     @staticmethod
     def _hydraulic_link_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.Type.QString))
-        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
-        fields.append(QgsField("flow", QMetaType.Type.Double))
-        fields.append(QgsField("velocity", QMetaType.Type.Double))
-        fields.append(QgsField("headloss", QMetaType.Type.Double))
-        fields.append(QgsField("status", QMetaType.Type.QString, len=6))
-        fields.append(QgsField("setting", QMetaType.Type.Double))
-        fields.append(QgsField("energy", QMetaType.Type.Double))
+        fields.append(QgsField("time", QVariant.String))
+        fields.append(QgsField("id", QVariant.String, len=max_label_len))
+        fields.append(QgsField("flow", QVariant.Double))
+        fields.append(QgsField("velocity", QVariant.Double))
+        fields.append(QgsField("headloss", QVariant.Double))
+        fields.append(QgsField("status", QVariant.String, len=6))
+        fields.append(QgsField("setting", QVariant.Double))
+        fields.append(QgsField("energy", QVariant.Double))
         return fields
 
     @staticmethod
     def _quality_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.Type.QString))
-        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
-        fields.append(QgsField("quality", QMetaType.Type.Double))
+        fields.append(QgsField("time", QVariant.String))
+        fields.append(QgsField("id", QVariant.String, len=max_label_len))
+        fields.append(QgsField("quality", QVariant.Double))
         return fields

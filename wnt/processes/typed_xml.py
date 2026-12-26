@@ -1,9 +1,9 @@
 """Category adapters at the boundary of the generic WNT XML model."""
 
-from qgis.core import (Qgis,
-                       QgsFeature,
+from qgis.core import (QgsFeature,
                        QgsGeometry,
-                       QgsProcessingException)
+                       QgsProcessingException,
+                       QgsWkbTypes)
 from .base import set_output_layer_name
 from .category_sinks import NODE_TYPES, LINK_TYPES
 from ..utils.utils_epanet_model import LAYER_SCHEMAS, NODE_SECTIONS
@@ -93,7 +93,7 @@ def import_network(algorithm, network, parameters, context, feedback, first=True
         key = 'OUTPUT_' + category
         destination = dict(parameters)
         destination.setdefault(key, 'TEMPORARY_OUTPUT')
-        geometry = Qgis.WkbType.Point if category in NODE_SECTIONS else Qgis.WkbType.LineString
+        geometry = QgsWkbTypes.Point if category in NODE_SECTIONS else QgsWkbTypes.LineString
         sink, result[key] = algorithm.parameterAsSink(destination, key, context, fields, geometry, crs)
         set_output_layer_name(context, result[key], name)
         for feature in features[category]:

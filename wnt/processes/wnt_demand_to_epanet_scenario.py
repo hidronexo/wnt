@@ -4,7 +4,7 @@ import io
 import math
 from ..utils.export_files import publish_files
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
@@ -75,7 +75,7 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Junctions layer'),
-                [Qgis.ProcessingSourceType.VectorPoint]
+                [QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(

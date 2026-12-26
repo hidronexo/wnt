@@ -4,7 +4,7 @@ import io
 import math
 from ..utils.export_files import publish_files
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
@@ -79,7 +79,7 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Pipes layer'),
-                [Qgis.ProcessingSourceType.VectorLine]
+                [QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(

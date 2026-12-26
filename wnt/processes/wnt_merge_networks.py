@@ -1,16 +1,18 @@
 """Merge two network layer pairs."""
 
-from qgis.core import (Qgis,
-                       QgsCoordinateTransform,
+from qgis.core import (QgsCoordinateTransform,
                        QgsFeature,
                        QgsGeometry,
                        QgsPointXY,
+                       QgsProcessing,
                        QgsProcessingParameterCrs,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProject,
-                       QgsSpatialIndex)
+                       QgsSpatialIndex,
+                       QgsUnitTypes,
+                       QgsWkbTypes)
 from .base import (WntProcessingAlgorithm, missing_fields, problem_text,
                    require_projected_crs, set_progress)
 from ..utils import utils_graph as graph
@@ -260,28 +262,28 @@ class MergeNetworksAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES_1,
                 self.tr('First node layer input'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES_1,
                 self.tr('First link layer input'),
-                types=[Qgis.ProcessingSourceType.VectorLine]
+                types=[QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES_2,
                 self.tr('Second node layer input'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES_2,
                 self.tr('Second link layer input'),
-                types=[Qgis.ProcessingSourceType.VectorLine]
+                types=[QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(
@@ -298,7 +300,7 @@ class MergeNetworksAlgorithm(WntProcessingAlgorithm):
             minValue=0.0,
             parentParameterName=self.CRS
             )
-        tolerance_parameter.setDefaultUnit(Qgis.DistanceUnit.Meters)
+        tolerance_parameter.setDefaultUnit(QgsUnitTypes.DistanceMeters)
         self.addParameter(tolerance_parameter)
 
         # ADD NODE AND LINK FEATURE SINK
@@ -438,7 +440,7 @@ class MergeNetworksAlgorithm(WntProcessingAlgorithm):
             self.OUTPUT_NODES,
             context,
             node_fields,
-            Qgis.WkbType.Point,
+            QgsWkbTypes.Point,
             output_crs
             )
 
@@ -452,7 +454,7 @@ class MergeNetworksAlgorithm(WntProcessingAlgorithm):
             self.OUTPUT_LINES,
             context,
             link_fields,
-            Qgis.WkbType.LineString,
+            QgsWkbTypes.LineString,
             output_crs
             )
 

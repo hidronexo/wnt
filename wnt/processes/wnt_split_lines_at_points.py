@@ -6,6 +6,7 @@ from qgis.core import (Qgis,
                        QgsFeature,
                        QgsGeometry,
                        QgsPointXY,
+                       QgsProcessing,
                        QgsProcessingParameterCrs,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterEnum,
@@ -13,6 +14,7 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
                        QgsProject,
                        QgsSpatialIndex,
+                       QgsUnitTypes,
                        QgsWkbTypes)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, replace_layer_features, require_projected_crs, set_progress)
@@ -219,14 +221,14 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_POINTS,
                 self.tr('Input point layer'),
-                [Qgis.ProcessingSourceType.VectorPoint]
+                [QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input line layer'),
-                [Qgis.ProcessingSourceType.VectorLine]
+                [QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(
@@ -244,7 +246,7 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
             maxValue=1.0,
             parentParameterName=self.CRS
             )
-        tolerance_parameter.setDefaultUnit(Qgis.DistanceUnit.Meters)
+        tolerance_parameter.setDefaultUnit(QgsUnitTypes.DistanceMeters)
         self.addParameter(tolerance_parameter)
         self.addParameter(
             QgsProcessingParameterEnum(
@@ -308,7 +310,7 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
                 self.OUTPUT,
                 context,
                 linlayer.fields(),
-                Qgis.WkbType.LineString,
+                QgsWkbTypes.LineString,
                 output_crs
                 )
         else:

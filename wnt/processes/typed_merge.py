@@ -1,10 +1,12 @@
 """Merge categorized networks without merging unlike hydraulic node types."""
 
-from qgis.core import (Qgis,
-                       QgsCoordinateTransform,
+from qgis.core import (QgsCoordinateTransform,
                        QgsFields,
+                       QgsProcessing,
                        QgsProcessingException,
-                       QgsProcessingParameterFeatureSource)
+                       QgsProcessingParameterDefinition,
+                       QgsProcessingParameterFeatureSource,
+                       QgsWkbTypes)
 from .base import missing_fields, require_projected_crs
 from .category_sinks import add_outputs
 from ..utils.utils_epanet_model import PHYSICAL_SECTIONS, NODE_SECTIONS, LINK_SECTIONS
@@ -14,10 +16,10 @@ from ..utils.utils_graph import validate_records
 def configure(algorithm):
     for key in ('INPUT_NODES_1', 'INPUT_NODES_2', 'INPUT_LINES_1', 'INPUT_LINES_2', 'OUTPUT_NODES', 'OUTPUT_LINES'):
         parameter = algorithm.parameterDefinition(key)
-        parameter.setFlags(parameter.flags() | Qgis.ProcessingParameterFlag.Hidden | Qgis.ProcessingParameterFlag.Optional)
+        parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagHidden | QgsProcessingParameterDefinition.FlagOptional)
     for network in (1, 2):
         for category in PHYSICAL_SECTIONS:
-            geometry = Qgis.ProcessingSourceType.VectorPoint if category in NODE_SECTIONS else Qgis.ProcessingSourceType.VectorLine
+            geometry = QgsProcessing.TypeVectorPoint if category in NODE_SECTIONS else QgsProcessing.TypeVectorLine
             algorithm.addParameter(QgsProcessingParameterFeatureSource(
                 f'INPUT_{category}_{network}', f'{category} ({network})', [geometry], optional=True))
     add_outputs(algorithm, PHYSICAL_SECTIONS)
@@ -114,7 +116,7 @@ def process(algorithm, parameters, context, feedback):
         key = 'OUTPUT_' + category
         destinations = dict(parameters)
         destinations.setdefault(key, 'TEMPORARY_OUTPUT')
-        geometry = Qgis.WkbType.Point if category in NODE_SECTIONS else Qgis.WkbType.LineString
+        geometry = QgsWkbTypes.Point if category in NODE_SECTIONS else QgsWkbTypes.LineString
         sink, result[key] = algorithm.parameterAsSink(destinations, key, context, fields[category], geometry, crs)
         for feature in merged[category]:
             if feedback.isCanceled():

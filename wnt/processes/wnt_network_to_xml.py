@@ -4,7 +4,7 @@ import json
 # ElementTree is used only to construct trusted XML output.
 import xml.etree.ElementTree as ET  # nosec B405
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFileDestination,
@@ -232,11 +232,11 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterEnum('LAYER_INPUT_MODE', self.tr('Layer representation'),
                           options=[self.tr('EPANET categories'), self.tr('Generic nodes and links')], defaultValue=0))
-        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_NODES, self.tr("Input nodes layer"), [Qgis.ProcessingSourceType.VectorPoint], optional=True))
-        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_LINES, self.tr("Input links layer"), [Qgis.ProcessingSourceType.VectorLine], optional=True))
+        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_NODES, self.tr("Input nodes layer"), [QgsProcessing.TypeVectorPoint], optional=True))
+        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_LINES, self.tr("Input links layer"), [QgsProcessing.TypeVectorLine], optional=True))
         from ..utils.utils_epanet_model import PHYSICAL_SECTIONS, NODE_SECTIONS
         for category in PHYSICAL_SECTIONS:
-            geometry = Qgis.ProcessingSourceType.VectorPoint if category in NODE_SECTIONS else Qgis.ProcessingSourceType.VectorLine
+            geometry = QgsProcessing.TypeVectorPoint if category in NODE_SECTIONS else QgsProcessing.TypeVectorLine
             self.addParameter(QgsProcessingParameterFeatureSource('INPUT_' + category, category, [geometry], optional=True))
         self.addParameter(QgsProcessingParameterString(self.NETWORK_NAME, self.tr("Network name"), defaultValue="network"))
         self.addParameter(QgsProcessingParameterEnum(self.OUTPUT_FORMAT, self.tr("Output format"), options=list(self.OUTPUT_FORMATS), defaultValue=0))

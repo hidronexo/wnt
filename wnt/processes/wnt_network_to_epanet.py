@@ -2,8 +2,9 @@
 
 from collections import OrderedDict
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterBoolean,
+                       QgsProcessingParameterDefinition,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFile,
@@ -162,9 +163,9 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
         self._scratch_parameters = {}
         for section, parameter in self.INPUTS.items():
             geometry = (
-                Qgis.ProcessingSourceType.VectorPoint
+                QgsProcessing.TypeVectorPoint
                 if section in ("JUNCTIONS", "RESERVOIRS", "TANKS")
-                else Qgis.ProcessingSourceType.VectorLine
+                else QgsProcessing.TypeVectorLine
             )
             self.addParameter(QgsProcessingParameterFeatureSource(
                 parameter, self.tr(section.title()), [geometry], optional=True,
@@ -207,7 +208,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
         self._number(self.DIFFUSIVITY, "Relative diffusivity", 1.0)
         self._number(self.SPECIFIC_GRAVITY, "Specific gravity", 1.0)
         self._add_scratch_parameter(QgsProcessingParameterNumber(
-            self.TRIALS, self.tr("Maximum trials"), type=Qgis.ProcessingNumberParameterType.Integer, defaultValue=40, minValue=1,
+            self.TRIALS, self.tr("Maximum trials"), type=QgsProcessingParameterNumber.Integer, defaultValue=40, minValue=1,
         ))
         self._number(self.ACCURACY, "Hydraulic accuracy", 0.001, 0.0)
         self._add_scratch_parameter(QgsProcessingParameterEnum(
@@ -232,7 +233,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
                 if choices[1] is not None:
                     arguments['maxValue'] = choices[1]
                 if kind == 'integer':
-                    arguments['type'] = Qgis.ProcessingNumberParameterType.Integer
+                    arguments['type'] = QgsProcessingParameterNumber.Integer
                 parameter = QgsProcessingParameterNumber(key, self.tr(label), **arguments)
             else:
                 parameter = QgsProcessingParameterString(key, self.tr(label), defaultValue=default, optional=default == '')
@@ -267,7 +268,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
 
     def _add_scratch_parameter(self, parameter):
         parameter.setMetadata({"epanet_scratch_only": True})
-        parameter.setFlags(parameter.flags() | Qgis.ProcessingParameterFlag.Advanced)
+        parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagAdvanced)
         self._scratch_parameters[parameter.name()] = parameter
 
     def _number(self, name, label, default, minimum=None):

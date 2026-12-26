@@ -4,7 +4,7 @@ import os
 import math
 from pathlib import Path
 
-from qgis.core import (Qgis,
+from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFile,
@@ -116,7 +116,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Junctions layer'),
-                [Qgis.ProcessingSourceType.VectorPoint]
+                [QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
@@ -125,7 +125,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
                 self.tr('Required peak pressure field'),
                 None,
                 self.INPUT_NODES,
-                type=Qgis.ProcessingFieldParameterDataType.Numeric,
+                type=QgsProcessingParameterField.Numeric,
                 allowMultiple=False,
                 optional=False
                 )
@@ -136,7 +136,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
                 self.tr('Required fire pressure field'),
                 None,
                 self.INPUT_NODES,
-                type=Qgis.ProcessingFieldParameterDataType.Numeric,
+                type=QgsProcessingParameterField.Numeric,
                 allowMultiple=False,
                 optional=True
                 )
@@ -145,7 +145,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.PEAK_FACTOR,
                 self.tr('Peak demand factor'),
-                type=Qgis.ProcessingNumberParameterType.Double,
+                type=QgsProcessingParameterNumber.Double,
                 defaultValue=1.0,
                 minValue=self.MIN_FACTOR,
                 maxValue=self.MAX_FACTOR
@@ -155,7 +155,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.FIRE_FACTOR,
                 self.tr('Fire demand factor'),
-                type=Qgis.ProcessingNumberParameterType.Double,
+                type=QgsProcessingParameterNumber.Double,
                 defaultValue=1.0,
                 minValue=self.MIN_FACTOR,
                 maxValue=self.MAX_FACTOR
@@ -165,7 +165,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Pipes layer'),
-                [Qgis.ProcessingSourceType.VectorLine]
+                [QgsProcessing.TypeVectorLine]
                 )
             )
         self.addParameter(
@@ -182,7 +182,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_FIRE_SCENARIOS,
                 self.tr('Hydrant pairs / fire scenarios layer'),
-                [Qgis.ProcessingSourceType.VectorLine],
+                [QgsProcessing.TypeVectorLine],
                 optional=True
                 )
             )
@@ -200,7 +200,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.FIRE_FLOW,
                 self.tr('Fire flow value'),
-                type=Qgis.ProcessingNumberParameterType.Double,
+                type=QgsProcessingParameterNumber.Double,
                 defaultValue=0.0,
                 minValue=0.0
                 )

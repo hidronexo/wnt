@@ -2,9 +2,8 @@
 
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (Qgis,
-                       QgsFeature,
+from qgis.PyQt.QtCore import QVariant
+from qgis.core import (QgsFeature,
                        QgsField,
                        QgsFields,
                        QgsGeometry,
@@ -13,7 +12,8 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFile,
-                       QgsProject)
+                       QgsProject,
+                       QgsWkbTypes)
 
 from .base import WntProcessingAlgorithm, set_output_layer_name
 from .messages import crs as log_crs
@@ -25,7 +25,7 @@ from ..utils.utils_epanet_model import (
 from ..utils.utils_parser import parse_tokens
 
 
-TYPE_MAP = {"string": QMetaType.Type.QString, "double": QMetaType.Type.Double}
+TYPE_MAP = {"string": QVariant.String, "double": QVariant.Double}
 
 
 class ModelLayerPostProcessor(QgsProcessingLayerPostProcessorInterface):
@@ -246,7 +246,7 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
         result = {}
         for section, output in self.OUTPUTS.items():
             point_section = section in ("JUNCTIONS", "RESERVOIRS", "TANKS")
-            geometry_type = Qgis.WkbType.Point if point_section else Qgis.WkbType.LineString
+            geometry_type = QgsWkbTypes.Point if point_section else QgsWkbTypes.LineString
             sink, destination = self.parameterAsSink(
                 parameters, output, context, _fields(LAYER_SCHEMAS[section]), geometry_type, crs
             )

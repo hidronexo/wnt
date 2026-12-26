@@ -2,8 +2,8 @@
 
 from math import isfinite
 
-from qgis.core import (Qgis,
-                       QgsFeatureSink,
+from qgis.core import (QgsFeatureSink,
+                       QgsProcessing,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
@@ -81,7 +81,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Node vector layer input'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[QgsProcessing.TypeVectorPoint]
                 )
             )
         self.addParameter(
@@ -90,7 +90,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
                 self.tr('Elevation field.'),
                 None,
                 self.INPUT_NODES,
-                type=Qgis.ProcessingFieldParameterDataType.Numeric
+                type=QgsProcessingParameterField.Numeric
                 )
             )
         self.addParameter(
