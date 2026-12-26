@@ -33,7 +33,7 @@ def verify(archive):
         import wnt
         if not Path(wnt.__file__).is_relative_to(root):
             raise RuntimeError('Loaded the checkout instead of the ZIP')
-        if 'version=1.6.0' not in (root / 'wnt/metadata.txt').read_text(encoding='utf-8'):
+        if 'version=2.0.0' not in (root / 'wnt/metadata.txt').read_text(encoding='utf-8'):
             raise RuntimeError('Incorrect release version')
         provider = WaterNetworkToolsProvider()
         provider.loadAlgorithms()
