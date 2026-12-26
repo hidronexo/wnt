@@ -3,28 +3,25 @@
 from collections import defaultdict
 from math import dist, isfinite
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (QgsFeature,
+from qgis.core import (Qgis,
+                       QgsCoordinateTransform,
+                       QgsFeature,
                        QgsField,
                        QgsFields,
                        QgsGeometry,
-                       QgsProject,
-                       QgsCoordinateTransform,
-                       QgsWkbTypes,
-                       QgsProcessing,
-                       QgsProcessingParameterCrs,
-                       QgsProcessingParameterEnum,
+                       QgsPointXY,
                        QgsProcessingParameterBoolean,
-                       QgsProcessingParameterField,
-                       QgsProcessingParameterFile,
-                       QgsProcessingParameterRasterLayer,
-                       QgsProcessingParameterNumber,
+                       QgsProcessingParameterCrs,
                        QgsProcessingParameterDistance,
-                       QgsProcessingParameterString,
+                       QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
-                       QgsUnitTypes,
-                       QgsPointXY
-                       )
+                       QgsProcessingParameterField,
+                       QgsProcessingParameterFile,
+                       QgsProcessingParameterNumber,
+                       QgsProcessingParameterRasterLayer,
+                       QgsProcessingParameterString,
+                       QgsProject)
 from .base import WntProcessingAlgorithm, require_projected_crs, set_output_layer_name
 from .widgets import LandXmlSurfaceWidgetWrapper
 from ..utils import utils_core as tools
@@ -150,7 +147,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT,
                 self.tr('Line vector layer input'),
-                types=[QgsProcessing.TypeVectorLine]
+                types=[Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(
@@ -168,7 +165,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             maxValue=1000.0,
             parentParameterName=self.CRS
             )
-        tolerance_parameter.setDefaultUnit(QgsUnitTypes.DistanceMeters)
+        tolerance_parameter.setDefaultUnit(Qgis.DistanceUnit.Meters)
         self.addParameter(tolerance_parameter)
         self.addParameter(
             QgsProcessingParameterString(
@@ -181,7 +178,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.INITIAL_NODE,
                 self.tr('Number of the first node'),
-                type=QgsProcessingParameterNumber.Integer,
+                type=Qgis.ProcessingNumberParameterType.Integer,
                 defaultValue=1
                 )
             )
@@ -189,7 +186,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.INCREMENT_NODE,
                 self.tr('Node numbering increment'),
-                type=QgsProcessingParameterNumber.Integer,
+                type=Qgis.ProcessingNumberParameterType.Integer,
                 defaultValue=1
                 )
             )
@@ -204,7 +201,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.INITIAL_LINK,
                 self.tr('Number of first link'),
-                type=QgsProcessingParameterNumber.Integer,
+                type=Qgis.ProcessingNumberParameterType.Integer,
                 defaultValue=1
                 )
             )
@@ -212,7 +209,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.INCREMENT_LINK,
                 self.tr('Link numbering increment'),
-                type=QgsProcessingParameterNumber.Integer,
+                type=Qgis.ProcessingNumberParameterType.Integer,
                 defaultValue=1
                 )
             )
@@ -430,17 +427,17 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
 
         # GENERATE NODE LAYER
         node_fields = QgsFields()
-        node_fields.append(QgsField("id", QMetaType.QString))
-        node_fields.append(QgsField("type", QMetaType.QString))
-        node_fields.append(QgsField("elevation", QMetaType.Double))
+        node_fields.append(QgsField("id", QMetaType.Type.QString))
+        node_fields.append(QgsField("type", QMetaType.Type.QString))
+        node_fields.append(QgsField("elevation", QMetaType.Type.Double))
         if add_node_degree:
-            node_fields.append(QgsField("node_degree", QMetaType.Int))
+            node_fields.append(QgsField("node_degree", QMetaType.Type.Int))
         (node_sink, node_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_NODES,
             context,
             node_fields,
-            QgsWkbTypes.Point,
+            Qgis.WkbType.Point,
             output_crs
             )
         set_output_layer_name(context, node_id, f'{layer_base_name(linelayer)}_nodes')
@@ -471,14 +468,14 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
 
         # GENERATE LINK LAYER
         link_fields = QgsFields()
-        link_fields.append(QgsField("id", QMetaType.QString))
-        link_fields.append(QgsField("start", QMetaType.QString))
-        link_fields.append(QgsField("end", QMetaType.QString))
-        link_fields.append(QgsField("type", QMetaType.QString))
-        link_fields.append(QgsField("length", QMetaType.Double))
+        link_fields.append(QgsField("id", QMetaType.Type.QString))
+        link_fields.append(QgsField("start", QMetaType.Type.QString))
+        link_fields.append(QgsField("end", QMetaType.Type.QString))
+        link_fields.append(QgsField("type", QMetaType.Type.QString))
+        link_fields.append(QgsField("length", QMetaType.Type.Double))
         if add_link_topology:
-            link_fields.append(QgsField("topology", QMetaType.QString))
-            link_fields.append(QgsField("zone", QMetaType.Int))
+            link_fields.append(QgsField("topology", QMetaType.Type.QString))
+            link_fields.append(QgsField("zone", QMetaType.Type.Int))
         used_field_names = set(link_fields.names())
         for source_field in linelayer.fields():
             source_name = source_field.name()
@@ -497,7 +494,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             self.OUTPUT_LINES,
             context,
             link_fields,
-            QgsWkbTypes.LineString,
+            Qgis.WkbType.LineString,
             output_crs
             )
         set_output_layer_name(context, link_id, f'{layer_base_name(linelayer)}_links')

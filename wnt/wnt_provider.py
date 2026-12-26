@@ -2,7 +2,9 @@
 
 from importlib import import_module
 
-from qgis.core import Qgis, QgsMessageLog, QgsProcessingProvider
+from qgis.core import (Qgis,
+                       QgsMessageLog,
+                       QgsProcessingProvider)
 
 
 ALGORITHM_SPECS = (
@@ -65,7 +67,7 @@ class WaterNetworkToolsProvider(QgsProcessingProvider):
                 QgsMessageLog.logMessage(
                     f"Failed to load {class_name}: {message}",
                     "Water Network Tools",
-                    Qgis.Warning,
+                    Qgis.MessageLevel.Warning,
                 )
 
     def id(self):

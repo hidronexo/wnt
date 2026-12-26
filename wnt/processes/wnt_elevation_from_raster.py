@@ -2,14 +2,13 @@
 
 from math import isfinite
 
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsFeatureSink,
                        QgsProcessingParameterEnum,
-                       QgsProcessingParameterRasterLayer,
-                       QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterField
-                      )
+                       QgsProcessingParameterFeatureSource,
+                       QgsProcessingParameterField,
+                       QgsProcessingParameterRasterLayer)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, field_index, missing_fields,
                    set_progress, update_layer_attributes)
@@ -82,7 +81,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Node vector layer input'),
-                types=[QgsProcessing.TypeVectorPoint]
+                types=[Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
@@ -91,7 +90,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
                 self.tr('Elevation field.'),
                 None,
                 self.INPUT_NODES,
-                type=QgsProcessingParameterField.Numeric
+                type=Qgis.ProcessingFieldParameterDataType.Numeric
                 )
             )
         self.addParameter(
@@ -198,7 +197,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
             else:
                 scnt += 1
             if output_mode == OUTPUT_MODE_NEW:
-                sink.addFeature(feat, QgsFeatureSink.FastInsert)
+                sink.addFeature(feat, QgsFeatureSink.Flag.FastInsert)
 
             # SHOW PROGRESS
             if processed % 100 == 0 or processed == total_nodes:

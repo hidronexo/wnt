@@ -1,6 +1,8 @@
 [general]
 name=Water Network Tools
 qgisMinimumVersion=3.38
+qgisMaximumVersion=4.99
+supportsQt6=True
 description=Water Network Modelling Utilities
 version=1.5.1
 author=HIDRONEXO
@@ -17,6 +19,8 @@ deprecated=False
 server=False
 about=A set of processes for modeling water networks. Starting from scratch or expanding an existing network, it is possible to import and export models, scenarios and other files for network analysis and optimization. Get Started: https://www.youtube.com/playlist?list=PLzE4DxrnNT-Fg0Ztku6jbIG8QEEOHqYEH
 changelog=
+    Unreleased
+        Support QGIS 4 (Qt6): use scoped Qt and QGIS enums and declare supportsQt6.
     1.5.1
         Use plain text in plugin metadata for QGIS Plugins compatibility.
     1.5.0

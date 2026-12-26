@@ -3,7 +3,7 @@
 import os
 import tempfile
 
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFile,
@@ -96,14 +96,14 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Input nodes layer'),
-                [QgsProcessing.TypeVectorPoint]
+                [Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input links layer'),
-                [QgsProcessing.TypeVectorLine]
+                [Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(

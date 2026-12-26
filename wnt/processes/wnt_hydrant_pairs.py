@@ -1,20 +1,18 @@
 """Create hydrant pair connection lines."""
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (QgsFeature,
+from qgis.core import (Qgis,
+                       QgsFeature,
                        QgsField,
                        QgsFields,
-                       QgsPoint,
                        QgsLineString,
-                       QgsProcessing,
+                       QgsPoint,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsRectangle,
-                       QgsSpatialIndex,
-                       QgsWkbTypes
-                      )
+                       QgsSpatialIndex)
 from .base import WntProcessingAlgorithm, require_projected_crs
 from .messages import crs as log_crs
 from .messages import finish, info, start
@@ -83,7 +81,7 @@ class HydrantPairsAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_HYDRANTS,
                 self.tr('Hydrant layer input'),
-                types=[QgsProcessing.TypeVectorPoint]
+                types=[Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
@@ -177,16 +175,16 @@ class HydrantPairsAlgorithm(WntProcessingAlgorithm):
 
         # GENERATE PAIRS LAYER
         fields = QgsFields()
-        fields.append(QgsField("id", QMetaType.QString))
-        fields.append(QgsField("hydrant_1", QMetaType.QString))
-        fields.append(QgsField("hydrant_2", QMetaType.QString))
-        fields.append(QgsField("distance", QMetaType.Double))
+        fields.append(QgsField("id", QMetaType.Type.QString))
+        fields.append(QgsField("hydrant_1", QMetaType.Type.QString))
+        fields.append(QgsField("hydrant_2", QMetaType.Type.QString))
+        fields.append(QgsField("distance", QMetaType.Type.Double))
         (pairs_sink, pairs_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_PAIRS,
             context,
             fields,
-            QgsWkbTypes.LineString,
+            Qgis.WkbType.LineString,
             hydlayer.sourceCrs()
             )
 

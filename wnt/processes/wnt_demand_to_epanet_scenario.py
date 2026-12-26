@@ -1,6 +1,6 @@
 """Export an EPANET demand scenario file."""
 
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
@@ -70,7 +70,7 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Input node layer'),
-                [QgsProcessing.TypeVectorPoint]
+                [Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(

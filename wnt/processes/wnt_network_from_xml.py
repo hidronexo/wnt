@@ -3,23 +3,21 @@
 import json
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (
-    QgsCoordinateReferenceSystem,
-    QgsFeature,
-    QgsField,
-    QgsFields,
-    QgsGeometry,
-    QgsLineString,
-    QgsPoint,
-    QgsPointXY,
-    QgsProcessingContext,
-    QgsProject,
-    QgsProcessingParameterFeatureSink,
-    QgsProcessingParameterFile,
-    QgsProcessingParameterString,
-    QgsVectorLayer,
-    QgsWkbTypes,
-)
+from qgis.core import (Qgis,
+                       QgsCoordinateReferenceSystem,
+                       QgsFeature,
+                       QgsField,
+                       QgsFields,
+                       QgsGeometry,
+                       QgsLineString,
+                       QgsPoint,
+                       QgsPointXY,
+                       QgsProcessingContext,
+                       QgsProcessingParameterFeatureSink,
+                       QgsProcessingParameterFile,
+                       QgsProcessingParameterString,
+                       QgsProject,
+                       QgsVectorLayer)
 from .base import WntProcessingAlgorithm, parse_name_list, set_output_layer_name
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
@@ -30,27 +28,27 @@ from ..utils.safe_xml import parse as safe_xml_parse
 
 DOMAIN_ORDER = ("epanet", "swmm", "landxml", "custom")
 NODE_FIELD_TYPES = {
-    "elevation": QMetaType.Double,
-    "demand": QMetaType.Double,
-    "init_lvl": QMetaType.Double,
-    "min_lvl": QMetaType.Double,
-    "max_lvl": QMetaType.Double,
-    "invert_elv": QMetaType.Double,
-    "rim_elv": QMetaType.Double,
-    "max_depth": QMetaType.Double,
+    "elevation": QMetaType.Type.Double,
+    "demand": QMetaType.Type.Double,
+    "init_lvl": QMetaType.Type.Double,
+    "min_lvl": QMetaType.Type.Double,
+    "max_lvl": QMetaType.Type.Double,
+    "invert_elv": QMetaType.Type.Double,
+    "rim_elv": QMetaType.Type.Double,
+    "max_depth": QMetaType.Type.Double,
 }
 LINK_FIELD_TYPES = {
-    "length": QMetaType.Double,
-    "diameter": QMetaType.Double,
-    "roughness": QMetaType.Double,
-    "loss_coeff": QMetaType.Double,
-    "geom_dim1": QMetaType.Double,
-    "geom_dim2": QMetaType.Double,
-    "inv_start": QMetaType.Double,
-    "inv_end": QMetaType.Double,
-    "slope": QMetaType.Double,
-    "start_os": QMetaType.Double,
-    "end_os": QMetaType.Double,
+    "length": QMetaType.Type.Double,
+    "diameter": QMetaType.Type.Double,
+    "roughness": QMetaType.Type.Double,
+    "loss_coeff": QMetaType.Type.Double,
+    "geom_dim1": QMetaType.Type.Double,
+    "geom_dim2": QMetaType.Type.Double,
+    "inv_start": QMetaType.Type.Double,
+    "inv_end": QMetaType.Type.Double,
+    "slope": QMetaType.Type.Double,
+    "start_os": QMetaType.Type.Double,
+    "end_os": QMetaType.Type.Double,
 }
 
 
@@ -90,7 +88,7 @@ def output_crs(network):
 
 def qfield(name, field_types):
     """Build a field with the unified LandXML schema type."""
-    return QgsField(name, field_types.get(name, QMetaType.QString))
+    return QgsField(name, field_types.get(name, QMetaType.Type.QString))
 
 
 def qfields(field_names, field_types):
@@ -174,20 +172,20 @@ def wnt_layer_data(network):
     link_domains = ordered_domains(network.links())
 
     node_fields = QgsFields()
-    node_fields.append(QgsField("id", QMetaType.QString))
-    node_fields.append(QgsField("type", QMetaType.QString))
-    node_fields.append(QgsField("elevation", QMetaType.Double))
+    node_fields.append(QgsField("id", QMetaType.Type.QString))
+    node_fields.append(QgsField("type", QMetaType.Type.QString))
+    node_fields.append(QgsField("elevation", QMetaType.Type.Double))
     for domain in node_domains:
-        node_fields.append(QgsField(domain, QMetaType.QString))
+        node_fields.append(QgsField(domain, QMetaType.Type.QString))
 
     link_fields = QgsFields()
-    link_fields.append(QgsField("id", QMetaType.QString))
-    link_fields.append(QgsField("start", QMetaType.QString))
-    link_fields.append(QgsField("end", QMetaType.QString))
-    link_fields.append(QgsField("type", QMetaType.QString))
-    link_fields.append(QgsField("length", QMetaType.Double))
+    link_fields.append(QgsField("id", QMetaType.Type.QString))
+    link_fields.append(QgsField("start", QMetaType.Type.QString))
+    link_fields.append(QgsField("end", QMetaType.Type.QString))
+    link_fields.append(QgsField("type", QMetaType.Type.QString))
+    link_fields.append(QgsField("length", QMetaType.Type.Double))
     for domain in link_domains:
-        link_fields.append(QgsField(domain, QMetaType.QString))
+        link_fields.append(QgsField(domain, QMetaType.Type.QString))
 
     node_features = []
     for node in network.nodes():
@@ -294,8 +292,8 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
             nodcnt += len(node_features)
             lnkcnt += len(link_features)
             if index == 0:
-                node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, node_fields, QgsWkbTypes.Point, crs)
-                link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, link_fields, QgsWkbTypes.LineString, crs)
+                node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, node_fields, Qgis.WkbType.Point, crs)
+                link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, link_fields, Qgis.WkbType.LineString, crs)
                 set_output_layer_name(context, node_id, wnt_layer_name(network, "nodes"))
                 set_output_layer_name(context, link_id, wnt_layer_name(network, "links"))
                 for feature in node_features:
@@ -357,9 +355,9 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
         first_network = selected_networks[0]
         node_fields = first_network["node_fields"]
         link_fields = first_network["link_fields"]
-        node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, qfields(node_fields, NODE_FIELD_TYPES), QgsWkbTypes.Point, crs)
+        node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, qfields(node_fields, NODE_FIELD_TYPES), Qgis.WkbType.Point, crs)
         set_output_layer_name(context, node_id, layer_name(first_network, "nodes"))
-        link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, qfields(link_fields, LINK_FIELD_TYPES), QgsWkbTypes.LineString, crs)
+        link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, qfields(link_fields, LINK_FIELD_TYPES), Qgis.WkbType.LineString, crs)
         set_output_layer_name(context, link_id, layer_name(first_network, "links"))
 
         netcnt = nodcnt = lnkcnt = 0

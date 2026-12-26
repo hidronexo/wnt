@@ -3,15 +3,14 @@
 import json
 from pathlib import Path
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (                       QgsFields,
-                       QgsField,
+from qgis.core import (Qgis,
                        QgsFeature,
-                       QgsProcessingParameterFile,
-                       QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterCrs,
+                       QgsField,
+                       QgsFields,
                        QgsGeometry,
-                       QgsWkbTypes
-                       )
+                       QgsProcessingParameterCrs,
+                       QgsProcessingParameterFeatureSink,
+                       QgsProcessingParameterFile)
 from .base import WntProcessingAlgorithm, set_output_layer_name
 from ..utils import utils_core as tools
 from ..utils.utils_parser import SectionedText, parse_tokens
@@ -373,16 +372,16 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
 
         # GENERATE NODES LAYER
         newfields = QgsFields()
-        newfields.append(QgsField("id", QMetaType.QString))
-        newfields.append(QgsField("type", QMetaType.QString))
-        newfields.append(QgsField("elevation", QMetaType.Double))
-        newfields.append(QgsField("epanet", QMetaType.QString))
+        newfields.append(QgsField("id", QMetaType.Type.QString))
+        newfields.append(QgsField("type", QMetaType.Type.QString))
+        newfields.append(QgsField("elevation", QMetaType.Type.Double))
+        newfields.append(QgsField("epanet", QMetaType.Type.QString))
         (node_sink, node_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_NODES,
             context,
             newfields,
-            QgsWkbTypes.Point,
+            Qgis.WkbType.Point,
             crs
             )
         set_output_layer_name(context, node_id, f"{output_name}_nodes")
@@ -412,17 +411,17 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
 
         # GENERATE LINKS LAYER
         newfields = QgsFields()
-        newfields.append(QgsField("id", QMetaType.QString))
-        newfields.append(QgsField("start", QMetaType.QString))
-        newfields.append(QgsField("end", QMetaType.QString))
-        newfields.append(QgsField("type", QMetaType.QString))
-        newfields.append(QgsField("epanet", QMetaType.QString))
+        newfields.append(QgsField("id", QMetaType.Type.QString))
+        newfields.append(QgsField("start", QMetaType.Type.QString))
+        newfields.append(QgsField("end", QMetaType.Type.QString))
+        newfields.append(QgsField("type", QMetaType.Type.QString))
+        newfields.append(QgsField("epanet", QMetaType.Type.QString))
         (link_sink, link_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_LINES,
             context,
             newfields,
-            QgsWkbTypes.LineString,
+            Qgis.WkbType.LineString,
             crs
             )
         set_output_layer_name(context, link_id, f"{output_name}_links")

@@ -1,12 +1,10 @@
 """Validate basic network topology."""
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterFeatureSource,
-                       QgsWkbTypes
-                       )
+                       QgsProcessingParameterFeatureSource)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, feature_copy,
                    field_index, qfield, update_multiple_layer_fields_and_attributes)
@@ -83,14 +81,14 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Input nodes layer'),
-                [QgsProcessing.TypeVectorPoint]
+                [Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input links layer'),
-                [QgsProcessing.TypeVectorLine]
+                [Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(
@@ -180,7 +178,7 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             if lcnt % 100 == 0:
                 feedback.setProgress(75 + 25 * lcnt / linklay.featureCount())
 
-        problems_field = qfield('problems', QMetaType.QString)
+        problems_field = qfield('problems', QMetaType.Type.QString)
         if output_mode == OUTPUT_MODE_UPDATE:
             def node_updates_factory(fields):
                 node_idx = field_index(fields, 'problems')
@@ -216,18 +214,18 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
                 self.OUTPUT_NODES,
                 context,
                 node_fields,
-                QgsWkbTypes.Point,
+                Qgis.WkbType.Point,
                 nodelay.sourceCrs()
                 )
             link_fields = linklay.fields()
             if field_index(link_fields, 'problems') < 0:
-                link_fields.append(qfield('problems', QMetaType.QString))
+                link_fields.append(qfield('problems', QMetaType.Type.QString))
             (link_sink, link_id) = self.parameterAsSink(
                 parameters,
                 self.OUTPUT_LINES,
                 context,
                 link_fields,
-                QgsWkbTypes.LineString,
+                Qgis.WkbType.LineString,
                 linklay.sourceCrs()
                 )
             for feature in node_features:

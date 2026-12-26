@@ -1,9 +1,8 @@
 """Export network topology to Trivial Graph Format."""
 
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
-                       QgsProcessingParameterFileDestination
-                       )
+                       QgsProcessingParameterFileDestination)
 from .base import WntProcessingAlgorithm, missing_fields
 from ..utils import utils_graph as graph
 from .messages import error, finish, info, start
@@ -71,14 +70,14 @@ class NetworkToGraphAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Input node vector layer'),
-                types=[QgsProcessing.TypeVectorPoint]
+                types=[Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input link vector layer'),
-                types=[QgsProcessing.TypeVectorLine]
+                types=[Qgis.ProcessingSourceType.VectorLine]
                 )
             )
 

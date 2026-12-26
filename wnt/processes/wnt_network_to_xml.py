@@ -4,13 +4,11 @@ import json
 # ElementTree is used only to construct trusted XML output.
 import xml.etree.ElementTree as ET  # nosec B405
 
-from qgis.core import (
-    QgsProcessing,
-    QgsProcessingParameterEnum,
-    QgsProcessingParameterFeatureSource,
-    QgsProcessingParameterFileDestination,
-    QgsProcessingParameterString,
-)
+from qgis.core import (Qgis,
+                       QgsProcessingParameterEnum,
+                       QgsProcessingParameterFeatureSource,
+                       QgsProcessingParameterFileDestination,
+                       QgsProcessingParameterString)
 from .base import WntProcessingAlgorithm, field_names, missing_fields
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
@@ -232,8 +230,8 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
         """)
 
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_NODES, self.tr("Input nodes layer"), [QgsProcessing.TypeVectorPoint]))
-        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_LINES, self.tr("Input links layer"), [QgsProcessing.TypeVectorLine]))
+        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_NODES, self.tr("Input nodes layer"), [Qgis.ProcessingSourceType.VectorPoint]))
+        self.addParameter(QgsProcessingParameterFeatureSource(self.INPUT_LINES, self.tr("Input links layer"), [Qgis.ProcessingSourceType.VectorLine]))
         self.addParameter(QgsProcessingParameterString(self.NETWORK_NAME, self.tr("Network name"), defaultValue="network"))
         self.addParameter(QgsProcessingParameterEnum(self.OUTPUT_FORMAT, self.tr("Output format"), options=list(self.OUTPUT_FORMATS), defaultValue=0))
         self.addParameter(QgsProcessingParameterEnum(self.WNT_MODEL_TYPE, self.tr("WNT model type"), options=list(self.WNT_MODEL_TYPES), defaultValue=0))

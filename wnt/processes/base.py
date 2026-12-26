@@ -4,12 +4,11 @@ import math
 import re
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (
-    QgsFeature,
-    QgsField,
-    QgsProcessingAlgorithm,
-    QgsProcessingException,
-)
+from qgis.core import (Qgis,
+                       QgsFeature,
+                       QgsField,
+                       QgsProcessingAlgorithm,
+                       QgsProcessingException)
 
 from ..i18n import tr
 
@@ -115,7 +114,7 @@ def parse_name_list(value):
     return [item.strip() for item in re.split(r"[,;]", value or "") if item.strip()]
 
 
-def qfield(name, field_type=QMetaType.QString):
+def qfield(name, field_type=QMetaType.Type.QString):
     """Build a QGIS field."""
     return QgsField(name, field_type)
 
@@ -303,10 +302,7 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
     def flags(self):
         """Run WNT algorithms on the main thread for safe layer/project edits."""
         flags = super().flags()
-        no_threading = getattr(QgsProcessingAlgorithm, "FlagNoThreading", None)
-        if no_threading is not None:
-            flags |= no_threading
-        return flags
+        return flags | Qgis.ProcessingAlgorithmFlag.NoThreading
 
     def parameterAsSink(self, parameters, name, context, *args, **kwargs):
         """Create a required sink or stop with QGIS' standard output error."""

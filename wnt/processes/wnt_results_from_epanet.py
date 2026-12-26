@@ -244,30 +244,30 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
     @staticmethod
     def _hydraulic_node_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.QString))
-        fields.append(QgsField("id", QMetaType.QString, len=max_label_len))
-        fields.append(QgsField("demand", QMetaType.Double))
-        fields.append(QgsField("head", QMetaType.Double))
-        fields.append(QgsField("pressure", QMetaType.Double))
+        fields.append(QgsField("time", QMetaType.Type.QString))
+        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
+        fields.append(QgsField("demand", QMetaType.Type.Double))
+        fields.append(QgsField("head", QMetaType.Type.Double))
+        fields.append(QgsField("pressure", QMetaType.Type.Double))
         return fields
 
     @staticmethod
     def _hydraulic_link_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.QString))
-        fields.append(QgsField("id", QMetaType.QString, len=max_label_len))
-        fields.append(QgsField("flow", QMetaType.Double))
-        fields.append(QgsField("velocity", QMetaType.Double))
-        fields.append(QgsField("headloss", QMetaType.Double))
-        fields.append(QgsField("status", QMetaType.QString, len=6))
-        fields.append(QgsField("setting", QMetaType.Double))
-        fields.append(QgsField("energy", QMetaType.Double))
+        fields.append(QgsField("time", QMetaType.Type.QString))
+        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
+        fields.append(QgsField("flow", QMetaType.Type.Double))
+        fields.append(QgsField("velocity", QMetaType.Type.Double))
+        fields.append(QgsField("headloss", QMetaType.Type.Double))
+        fields.append(QgsField("status", QMetaType.Type.QString, len=6))
+        fields.append(QgsField("setting", QMetaType.Type.Double))
+        fields.append(QgsField("energy", QMetaType.Type.Double))
         return fields
 
     @staticmethod
     def _quality_fields(max_label_len):
         fields = QgsFields()
-        fields.append(QgsField("time", QMetaType.QString))
-        fields.append(QgsField("id", QMetaType.QString, len=max_label_len))
-        fields.append(QgsField("quality", QMetaType.Double))
+        fields.append(QgsField("time", QMetaType.Type.QString))
+        fields.append(QgsField("id", QMetaType.Type.QString, len=max_label_len))
+        fields.append(QgsField("quality", QMetaType.Type.Double))
         return fields

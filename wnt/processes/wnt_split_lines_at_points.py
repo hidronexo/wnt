@@ -5,18 +5,15 @@ from qgis.core import (Qgis,
                        QgsCoordinateTransform,
                        QgsFeature,
                        QgsGeometry,
-                       QgsWkbTypes,
                        QgsPointXY,
-                       QgsProcessing,
                        QgsProcessingParameterCrs,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterEnum,
-                       QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFeatureSink,
+                       QgsProcessingParameterFeatureSource,
                        QgsProject,
                        QgsSpatialIndex,
-                       QgsUnitTypes
-                       )
+                       QgsWkbTypes)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, replace_layer_features, require_projected_crs, set_progress)
 from .messages import crs as log_crs
@@ -222,14 +219,14 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_POINTS,
                 self.tr('Input point layer'),
-                [QgsProcessing.TypeVectorPoint]
+                [Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input line layer'),
-                [QgsProcessing.TypeVectorLine]
+                [Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(
@@ -247,7 +244,7 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
             maxValue=1.0,
             parentParameterName=self.CRS
             )
-        tolerance_parameter.setDefaultUnit(QgsUnitTypes.DistanceMeters)
+        tolerance_parameter.setDefaultUnit(Qgis.DistanceUnit.Meters)
         self.addParameter(tolerance_parameter)
         self.addParameter(
             QgsProcessingParameterEnum(
@@ -303,7 +300,7 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
                 self.OUTPUT,
                 context,
                 linlayer.fields(),
-                QgsWkbTypes.LineString,
+                Qgis.WkbType.LineString,
                 output_crs
                 )
         else:

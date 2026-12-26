@@ -1,6 +1,6 @@
 """Export an EPANET pipe properties scenario file."""
 
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
@@ -74,7 +74,7 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Input link layer'),
-                [QgsProcessing.TypeVectorLine]
+                [Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(

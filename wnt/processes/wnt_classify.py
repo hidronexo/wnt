@@ -1,12 +1,10 @@
 """Classify network links into branched and meshed areas."""
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (QgsProcessing,
+from qgis.core import (Qgis,
                        QgsProcessingParameterEnum,
-                       QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFeatureSink,
-                       QgsWkbTypes
-                       )
+                       QgsProcessingParameterFeatureSource)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, feature_copy,
                    field_index, missing_fields, qfield, update_layer_fields_and_attributes)
@@ -79,7 +77,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Network links layer input'),
-                [QgsProcessing.TypeVectorLine]
+                [Qgis.ProcessingSourceType.VectorLine]
                 )
             )
         self.addParameter(
@@ -133,7 +131,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
         # GENERATE SUBNETWORKS
         classified = gr.unique_zone_classification(netg.classify())
 
-        field_defs = [qfield('topology', QMetaType.QString), qfield('zone', QMetaType.Int)]
+        field_defs = [qfield('topology', QMetaType.Type.QString), qfield('zone', QMetaType.Type.Int)]
         if output_mode == OUTPUT_MODE_UPDATE:
             def updates_factory(fields):
                 topology_idx = field_index(fields, 'topology')
@@ -173,7 +171,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
                 self.OUTPUT_LINES,
                 context,
                 newfields,
-                QgsWkbTypes.LineString,
+                Qgis.WkbType.LineString,
                 crs=links.sourceCrs()
                 )
             cnt = 0

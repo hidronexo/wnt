@@ -1,15 +1,14 @@
 """Set node elevations from LandXML TIN surfaces."""
 
-from qgis.core import (QgsCoordinateReferenceSystem,
-                       QgsProcessing,
+from qgis.core import (Qgis,
+                       QgsCoordinateReferenceSystem,
                        QgsFeatureSink,
                        QgsProcessingParameterEnum,
-                       QgsProcessingParameterFile,
-                       QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFeatureSink,
+                       QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
-                       QgsProcessingParameterString
-                      )
+                       QgsProcessingParameterFile,
+                       QgsProcessingParameterString)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, field_index, missing_fields,
                    set_progress, update_layer_attributes)
@@ -85,7 +84,7 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Node vector layer input'),
-                types=[QgsProcessing.TypeVectorPoint]
+                types=[Qgis.ProcessingSourceType.VectorPoint]
                 )
             )
         self.addParameter(
@@ -229,7 +228,7 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
                 updates[feature.id()] = {elevation_index: z}
             else:
                 feature[efield] = z
-                sink.addFeature(feature, QgsFeatureSink.FastInsert)
+                sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)
             set_progress(feedback, 50, 100, count, len(nodes))
 
         if output_mode == OUTPUT_MODE_UPDATE:

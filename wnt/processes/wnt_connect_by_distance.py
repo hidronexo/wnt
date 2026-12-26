@@ -1,17 +1,15 @@
 """Connect source and target features by distance."""
 
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import (QgsFeature,
+from qgis.core import (Qgis,
+                       QgsFeature,
                        QgsField,
                        QgsFields,
-                       QgsProcessing,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterNumber,
-                       QgsSpatialIndex,
-                       QgsWkbTypes
-                      )
+                       QgsSpatialIndex)
 from .base import WntProcessingAlgorithm, missing_fields, require_projected_crs, set_progress
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
@@ -83,7 +81,7 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_SOURCE,
                 self.tr('Source layer'),
-                types=[QgsProcessing.TypeVectorAnyGeometry]
+                types=[Qgis.ProcessingSourceType.VectorAnyGeometry]
                 )
             )
 
@@ -91,7 +89,7 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_TARGET,
                 self.tr('Target layer'),
-                types=[QgsProcessing.TypeVectorAnyGeometry]
+                types=[Qgis.ProcessingSourceType.VectorAnyGeometry]
                 )
             )
 
@@ -99,7 +97,7 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterNumber(
                 self.MAX_CONNECTIONS,
                 self.tr('Max number of connections'),
-                type=QgsProcessingParameterNumber.Integer,
+                type=Qgis.ProcessingNumberParameterType.Integer,
                 defaultValue=1
                 )
             )
@@ -155,16 +153,16 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
 
         # OUTPUT LAYER
         fields = QgsFields()
-        fields.append(QgsField('source', QMetaType.QString))
-        fields.append(QgsField('target', QMetaType.QString))
-        fields.append(QgsField('distance', QMetaType.Double))
-        fields.append(QgsField('n', QMetaType.Int))
+        fields.append(QgsField('source', QMetaType.Type.QString))
+        fields.append(QgsField('target', QMetaType.Type.QString))
+        fields.append(QgsField('distance', QMetaType.Type.Double))
+        fields.append(QgsField('n', QMetaType.Type.Int))
         (connection_sink, connection_id) = self.parameterAsSink(
             parameters,
             self.OUTPUT_CONNECTIONS,
             context,
             fields,
-            QgsWkbTypes.LineString,
+            Qgis.WkbType.LineString,
             crs
             )
 
