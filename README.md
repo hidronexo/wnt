@@ -4,7 +4,7 @@
 
 Water Network Tools is a QGIS Processing plugin for creating, editing, validating, importing and exporting pressurized water network data. It works with six EPANET layer categories and generic WNT node/link layers, EPANET `.inp` model files, EPANET scenario files, WNT XML, LandXML 1.2 pipe networks, LandXML TIN surfaces and pipe-sizing inputs.
 
-Requires QGIS 3.34 or later (QGIS 3 only; QGIS 4 requires WNT 2.0).
+Requires QGIS 3.22 or later (QGIS 3 only; QGIS 4 requires WNT 2.0).
 
 ## Recipes
 
@@ -86,7 +86,7 @@ HIDRONEXO (opensource@hidronexo.com)
 
 Water Network Tools es un plugin de QGIS Processing para crear, editar, validar, importar y exportar datos de redes de agua a presión. Trabaja con capas WNT de nodos y elementos lineales, archivos de modelo EPANET `.inp`, archivos de escenario EPANET, XML de WNT, redes de tuberías LandXML 1.2, superficies TIN LandXML y datos para dimensionamiento de tuberías.
 
-Requiere QGIS 3.34 o posterior (solo QGIS 3; QGIS 4 requiere WNT 2.0).
+Requiere QGIS 3.22 o posterior (solo QGIS 3; QGIS 4 requiere WNT 2.0).
 
 ## Recetas
 

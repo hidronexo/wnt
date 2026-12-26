@@ -199,7 +199,7 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
             else:
                 scnt += 1
             if output_mode == OUTPUT_MODE_NEW:
-                sink.addFeature(feat, QgsFeatureSink.Flag.FastInsert)
+                sink.addFeature(feat, QgsFeatureSink.FastInsert)
 
             # SHOW PROGRESS
             if processed % 100 == 0 or processed == total_nodes:

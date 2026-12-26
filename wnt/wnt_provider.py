@@ -67,7 +67,7 @@ class WaterNetworkToolsProvider(QgsProcessingProvider):
                 QgsMessageLog.logMessage(
                     f"Failed to load {class_name}: {message}",
                     "Water Network Tools",
-                    Qgis.MessageLevel.Warning,
+                    Qgis.Warning,
                 )
 
     def id(self):

@@ -235,7 +235,7 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
                 updates[feature.id()] = {elevation_index: z}
             else:
                 feature[efield] = z
-                sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)
+                sink.addFeature(feature, QgsFeatureSink.FastInsert)
             set_progress(feedback, 50, 100, count, len(nodes))
 
         if output_mode == OUTPUT_MODE_UPDATE:
