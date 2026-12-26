@@ -22,3 +22,4 @@ toolkit.ini
 package_wnt.bat
 
 .build-tools/
+dist/
