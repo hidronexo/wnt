@@ -1152,5 +1152,13 @@
             <source>Network from LandXML file</source>
             <translation>Importar red desde LandXML</translation>
         </message>
+        <message>
+            <source>Could not read LandXML surfaces: {}</source>
+            <translation>No se pudieron leer las superficies LandXML: {}</translation>
+        </message>
+        <message>
+            <source>LandXML file was not found: {}</source>
+            <translation>No se encontró el archivo LandXML: {}</translation>
+        </message>
     </context>
 </TS>

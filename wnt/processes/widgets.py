@@ -34,6 +34,13 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
             if parameter_name == file_parameter:
                 self._file_wrapper = wrapper
                 wrapper.widgetValueHasChanged.connect(lambda _wrapper: self._refresh_surfaces())
+                file_widget = getattr(wrapper, "widget", None)
+                line_edit = getattr(file_widget, "leText", None)
+                if line_edit is not None:
+                    line_edit.textChanged.connect(lambda _text: self._refresh_surfaces())
+                combo = getattr(wrapper, "combo", None)
+                if combo is not None:
+                    combo.currentTextChanged.connect(lambda _text: self._refresh_surfaces())
                 break
         self._refresh_surfaces()
 
@@ -46,24 +53,37 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
     def _selected_file(self):
         if self._file_wrapper is None:
             return ""
-        try:
-            return str(self._file_wrapper.widgetValue() or "")
-        except AttributeError:
-            return str(self._file_wrapper.parameterValue() or "")
+        for accessor_name in ("value", "widgetValue", "parameterValue"):
+            accessor = getattr(self._file_wrapper, accessor_name, None)
+            if accessor is None:
+                continue
+            value = accessor()
+            if isinstance(value, (list, tuple)):
+                value = value[0] if value else ""
+            if value:
+                return str(value)
+        return ""
 
     def _refresh_surfaces(self):
         current = self.value()
         names = []
         landxml_file = self._selected_file()
+        if landxml_file and not Path(landxml_file).is_file() and ";" in landxml_file:
+            landxml_file = landxml_file.split(";", 1)[0]
+        error_message = ""
         if landxml_file and Path(landxml_file).is_file():
             try:
                 names = surface_names(landxml_file)
-            except Exception:
+            except Exception as exc:
+                error_message = self.tr("Could not read LandXML surfaces: {}").format(exc)
                 names = []
+        elif landxml_file:
+            error_message = self.tr("LandXML file was not found: {}").format(landxml_file)
 
         self.widget.blockSignals(True)
         self.widget.clear()
         self.widget.addItems(names)
+        self.widget.setToolTip(error_message)
         if current:
             self._set_combo_text(current)
         elif names:

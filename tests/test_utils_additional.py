@@ -775,7 +775,7 @@ def test_landxml_pipe_network_parser(tmp_path):
     assert set(storm["nodes"]) == {"S_1", "S2"}
     assert set(storm["links"]) == {"P_1"}
     assert storm["nodes"]["S_1"]["id"] == "S_1"
-    assert storm["nodes"]["S_1"]["x"] == 10
+    assert storm["nodes"]["S_1"]["x"] == 20
     assert storm["nodes"]["S_1"]["max_depth"] == 2
     assert storm["nodes"]["S_1"]["type"] == "manhole"
     assert storm["links"]["P_1"]["start"] == "S_1"

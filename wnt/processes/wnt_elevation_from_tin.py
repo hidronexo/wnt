@@ -2,13 +2,15 @@
 
 from qgis.core import (Qgis,
                        QgsCoordinateReferenceSystem,
+                       QgsCoordinateTransform,
                        QgsFeatureSink,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFile,
-                       QgsProcessingParameterString)
+                       QgsProcessingParameterString,
+                       QgsProject)
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, field_index, missing_fields,
                    set_progress, update_layer_attributes)
@@ -197,6 +199,9 @@ class ElevationFromTINAlgorithm(WntProcessingAlgorithm):
                         crs.authid() or "unknown",
                     ),
                 )
+                transform = QgsCoordinateTransform(crs, declared_crs, QgsProject.instance())
+                transformed_points = [transform.transform(x, y) for x, y in point_tuples]
+                point_tuples = [(point.x(), point.y()) for point in transformed_points]
             elif not surface.crs_authid and not surface.crs_wkt:
                 warning(feedback, "LandXML does not declare a CRS; coordinates are assumed to match the node layer")
             surface_elevations = surface.elevations(point_tuples)

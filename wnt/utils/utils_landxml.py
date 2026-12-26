@@ -202,13 +202,16 @@ def _new_record(fields):
 
 
 def _center_xy(struct):
+    """Return a LandXML northing/easting point as a QGIS ``(x, y)`` pair."""
     center = struct.find(xmlname("Center"))
     if center is None or not center.text:
         return None, None
     values = center.text.split()
     if len(values) < 2:
         return None, None
-    return _float(values[0]), _float(values[1])
+    northing = _float(values[0])
+    easting = _float(values[1])
+    return easting, northing
 
 
 def _pressure_node_type(struct):
