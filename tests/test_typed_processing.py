@@ -74,7 +74,8 @@ def test_builder_categorizes_cv_pump_and_valve_without_generic_outputs():
     parameters = {algorithm.INPUT: source, algorithm.CRS: 'EPSG:25830',
                   algorithm.LINK_TYPE_FIELD: 'type'}
     result = algorithm.processAlgorithm(parameters, context, QgsProcessingFeedback())
-    assert set(result) == {'OUTPUT_JUNCTIONS', 'OUTPUT_PIPES', 'OUTPUT_PUMPS', 'OUTPUT_VALVES'}
+    assert set(result) == {'OUTPUT_JUNCTIONS', 'OUTPUT_RESERVOIRS', 'OUTPUT_TANKS',
+                           'OUTPUT_PIPES', 'OUTPUT_PUMPS', 'OUTPUT_VALVES'}
     pipe = next(context.getMapLayer(result['OUTPUT_PIPES']).getFeatures())
     assert pipe['type'] == 'PIPE'
     assert pipe['status'] == 'CV'
@@ -106,7 +107,7 @@ def test_typed_xml_preserves_cv_direction_and_categories(tmp_path):
     from qgis.core import QgsField
     from qgis.PyQt.QtCore import QMetaType
     source = layer(False, [['P', 'R', 'J', 'PIPE']])
-    source.dataProvider().addAttributes([QgsField('status', QMetaType.QString), QgsField('diameter', QMetaType.Double)])
+    source.dataProvider().addAttributes([QgsField('status', QMetaType.Type.QString), QgsField('diameter', QMetaType.Type.Double)])
     source.updateFields()
     feature = next(source.getFeatures())
     source.dataProvider().changeAttributeValues({feature.id(): {4: 'CV', 5: 150}})
@@ -169,7 +170,7 @@ def test_inp_roundtrip_preserves_multiple_demands_and_cv(tmp_path):
     from qgis.core import QgsField
     from qgis.PyQt.QtCore import QMetaType
     junctions = layer(True, [['J']])
-    junctions.dataProvider().addAttributes([QgsField('elevation', QMetaType.Double)])
+    junctions.dataProvider().addAttributes([QgsField('elevation', QMetaType.Type.Double)])
     junctions.updateFields()
     junctions.dataProvider().changeAttributeValues({next(junctions.getFeatures()).id(): {1: 12}})
     edited = tmp_path / 'edited.inp'

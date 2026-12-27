@@ -13,7 +13,7 @@ def verify(archive):
     from qgis.PyQt.QtWidgets import QToolButton
     from qgis.PyQt.QtCore import QTranslator
     from processing.core.Processing import Processing
-    from processing.gui.AlgorithmDialog import AlgorithmDialog
+    from processing.gui.algorithm_widget import AlgorithmWidget
     with TemporaryDirectory(prefix='wnt-package-check-') as folder:
         root = Path(folder)
         with ZipFile(archive) as zipped:
@@ -51,10 +51,10 @@ def verify(archive):
             expected = 'Exportar modelo EPANET a archivo INP' if spanish else 'Export EPANET model to INP file'
             if algorithm.displayName() != expected:
                 raise RuntimeError('Incorrect UI translation: ' + algorithm.displayName())
-            dialog = AlgorithmDialog(algorithm)
+            dialog = (algorithm.createCustomParametersWidget() or AlgorithmWidget(algorithm))
             dialog.show()
             app.processEvents()
-            wrappers = dialog.mainWidget().wrappers
+            wrappers = {w.parameterDefinition().name(): w for w in dialog.mainWidget().wrappers()}
             for category in ('JUNCTIONS', 'RESERVOIRS', 'TANKS', 'PIPES', 'PUMPS', 'VALVES'):
                 key = 'INPUT_' + category
                 parameter = algorithm.parameterDefinition(key)
@@ -66,7 +66,7 @@ def verify(archive):
                     raise RuntimeError('Hidden main layer selector: ' + key)
             main = [p.name() for p in algorithm.parameterDefinitions()
                     if not p.flags() & Qgis.ProcessingParameterFlag.Advanced]
-            if main != list(algorithm.INPUTS.values()) + ['WORKFLOW', 'INPUT_EPANET', 'OUTPUT']:
+            if main != list(algorithm.INPUTS.values()) + ['WORKFLOW', 'INPUT_EPANET', 'HEADLOSS', 'DURATION', 'OUTPUT']:
                 raise RuntimeError('Incorrect main parameter order')
             advanced = [p.name() for p in algorithm.parameterDefinitions()
                         if p.flags() & Qgis.ProcessingParameterFlag.Advanced]
@@ -82,11 +82,14 @@ def verify(archive):
                 raise RuntimeError('Incorrect translated option families: ' + str(families))
             for key in ('ENERGY_PRICE', 'ENERGY_PATTERN', 'PUMP_EFFICIENCY', 'DEMAND_CHARGE', 'QUALITY_ANALYSIS',
                         'MASS_UNITS', 'TRACE_NODE', 'BULK_ORDER', 'WALL_ORDER', 'TANK_ORDER', 'GLOBAL_BULK',
-                        'GLOBAL_WALL', 'LIMITING_CONCENTRATION', 'WALL_CORRELATION', 'DURATION', 'REPORT_STATUS',
+                        'GLOBAL_WALL', 'LIMITING_CONCENTRATION', 'WALL_CORRELATION', 'REPORT_STATUS',
                         'HYDRAULICS_MODE', 'HYDRAULICS_FILE', 'UNBALANCED_TRIALS', 'REPORT_NODE_IDS', 'REPORT_FIELDS'):
                 if key not in wrappers or not algorithm.parameterDefinition(key).flags() & Qgis.ProcessingParameterFlag.Advanced:
                     raise RuntimeError('Missing advanced option: ' + key)
-            wrappers['WORKFLOW'].setValue(1)
+            dialog.setParameters({'WORKFLOW': 1})
+            parameters = dialog.createProcessingParameters()
+            if parameters.get('ACCURACY') != 0.001:
+                raise RuntimeError('Export dialog rounded the default hydraulic accuracy')
             first_wrapper = wrappers[advanced[0]]
             first_widget = getattr(first_wrapper, 'widget', None) or first_wrapper.wrappedWidget()
             if not first_widget.isVisible():
@@ -110,13 +113,13 @@ def verify(archive):
             app.processEvents()
             importer = next(item for item in provider.algorithms() if item.name() == 'network_from_epanet').createInstance()
             importer.initAlgorithm()
-            dialog = AlgorithmDialog(importer)
+            dialog = (importer.createCustomParametersWidget() or AlgorithmWidget(importer))
             dialog.show()
             app.processEvents()
             for category in algorithm.INPUTS:
-                if 'OUTPUT_' + category not in dialog.mainWidget().wrappers:
+                if 'OUTPUT_' + category not in {w.parameterDefinition().name(): w for w in dialog.mainWidget().wrappers()}:
                     raise RuntimeError('Missing typed import output: ' + category)
-                wrapper = dialog.mainWidget().wrappers['OUTPUT_' + category]
+                wrapper = {w.parameterDefinition().name(): w for w in dialog.mainWidget().wrappers()}['OUTPUT_' + category]
                 widget = getattr(wrapper, 'widget', None) or wrapper.wrappedWidget()
                 if not widget.isVisible():
                     raise RuntimeError('Hidden typed import output: ' + category)

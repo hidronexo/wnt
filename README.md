@@ -84,7 +84,7 @@ HIDRONEXO (opensource@hidronexo.com)
 
 # Water Network Tools (WNT)
 
-Water Network Tools es un plugin de QGIS Processing para crear, editar, validar, importar y exportar datos de redes de agua a presión. Trabaja con capas WNT de nodos y elementos lineales, archivos de modelo EPANET `.inp`, archivos de escenario EPANET, XML de WNT, redes de tuberías LandXML 1.2, superficies TIN LandXML y datos para dimensionamiento de tuberías.
+Water Network Tools es un plugin de QGIS Processing para crear, editar, validar, importar y exportar datos de redes de agua a presión. Trabaja con capas WNT de nudos y elementos lineales, archivos de modelo EPANET `.inp`, archivos de escenario EPANET, XML de WNT, redes de tuberías LandXML 1.2, superficies TIN LandXML y datos para dimensionamiento de tuberías.
 
 Requiere QGIS 4.0 o posterior (use WNT 1.6 para QGIS 3).
 
@@ -96,13 +96,13 @@ Cada viñeta siguiente es un algoritmo de WNT en Processing. El texto posterior 
 
 Proceso disponible:
 
-- `Red desde líneas` - Genera capas de nodos y elementos lineales con estructura EPANET a partir de líneas CAD/GIS. Soporta líneas multipart, fusión de extremos por tolerancia, elevaciones de nodo desde valores cero, valores Z de línea, rásteres MDE o una superficie TIN LandXML seleccionada, y campos opcionales de grado/topología.
+- `Red desde líneas` - Genera capas de nudos y elementos lineales con estructura EPANET a partir de líneas CAD/GIS. Soporta líneas multipart, fusión de extremos por tolerancia, elevaciones de nudo desde valores cero, valores Z de línea, rásteres MDE o una superficie TIN LandXML seleccionada, y campos opcionales de grado/topología.
 
 ### Demanda
 
 Procesos disponibles:
 
-- `Asignar demanda` - Asigna uno o varios campos de demanda desde entidades de origen a los nodos de red más cercanos y crea líneas de asignación.
+- `Asignar demanda` - Asigna uno o varios campos de demanda desde entidades de origen a los nudos de red más cercanos y crea líneas de asignación.
 - `Conectar por distancia` - Conecta entidades de origen y destino por distancia mínima, con límites opcionales de número de conexiones y distancia máxima.
 - `Actualizar asignación` - Recalcula asignaciones de demanda después de editar manualmente las líneas de asignación.
 
@@ -110,8 +110,8 @@ Procesos disponibles:
 
 Procesos disponibles:
 
-- `Exportar modelo EPANET a archivo INP` - Escribe un modelo EPANET desde seis capas tipadas de nudos de consumo (JUNCTIONS), embalses (RESERVOIRS), depósitos (TANKS), tuberías (PIPES), bombas (PUMPS) y válvulas (VALVES). Puede actualizar un `.inp` existente conservando sus demás secciones o crear un modelo EPANET 2.0/2.2 nuevo con opciones hidráulicas editables.
-- `Demanda a archivo de escenario de EPANET (.scn)` - Escribe un escenario EPANET de demandas desde un campo de demanda de nodos seleccionado.
+- `Exportar modelo EPANET a archivo INP` - Escribe un modelo EPANET desde seis capas tipadas de nudos (JUNCTIONS), embalses (RESERVOIRS), depósitos (TANKS), tuberías (PIPES), bombas (PUMPS) y válvulas (VALVES). Puede actualizar un `.inp` existente conservando sus demás secciones o crear un modelo EPANET 2.0/2.2 nuevo con opciones hidráulicas editables.
+- `Demanda a archivo de escenario de EPANET (.scn)` - Escribe un escenario EPANET de demandas desde un campo de demanda de nudos seleccionado.
 - `Propiedades de tuberías a archivo de escenario de EPANET (.scn)` - Escribe un escenario EPANET de tuberías con valores de diámetro y rugosidad para elementos lineales de tipo tubería.
 - `Red a XML` - Escribe WNT Network XML con datos de red versionados y conserva dominios de propiedades EPANET, SWMM, LandXML y personalizados, o escribe una red de tuberías LandXML 1.2.
 - `Red a archivo de datos Pipe Sizer (.pro)` - Escribe datos de entrada para Pipe Sizer con secciones `[SETTINGS]`, `[PRESSURES]`, `[FIRE_SCENARIOS]` y `[PIPES]`, incluyendo factores punta/incendio, presiones requeridas y escenarios opcionales de incendio a partir de pares de hidrantes.
@@ -128,9 +128,9 @@ Proceso disponible:
 Procesos disponibles:
 
 - `Clasificar` - Clasifica elementos lineales como ramificados o mallados y asigna un `zone` globalmente único.
-- `Grados de nodo` - Calcula el grado de grafo de cada nodo de la red.
+- `Grados de nudo` - Calcula el grado de grafo de cada nudo de la red.
 - `Red a archivo de grafo` - Exporta la topología de la red a Trivial Graph Format (TGF).
-- `Validar` - Informa nodos huérfanos, nodos duplicados, elementos lineales duplicados, elementos lineales con extremos no definidos y bucles.
+- `Validar` - Informa nudos huérfanos, nudos duplicados, elementos lineales duplicados, elementos lineales con extremos no definidos y bucles.
 
 ### Importar
 
@@ -139,16 +139,16 @@ Procesos disponibles:
 - `Configurar biblioteca EPANET` - Define la ruta de la biblioteca del toolkit de EPANET usada para importar resultados EPANET.
   Configura únicamente una biblioteca de confianza del toolkit EPANET 2 instalada en el sistema.
 - `Modelo EPANET desde archivo INP` - Importa archivos EPANET `.inp` como seis capas tipadas agrupadas bajo el nombre del modelo. Cada capa registra el INP de origen y la versión de EPANET; no se utiliza un campo JSON genérico.
-- `Importar red desde LandXML` - Importa una o varias redes de tuberías a presión, saneamiento o pluviales en formato LandXML 1.2 como capas WNT de nodos y elementos lineales, conservando el sistema de referencia de coordenadas declarado cuando está disponible.
+- `Importar red desde LandXML` - Importa una o varias redes de tuberías a presión, saneamiento o pluviales en formato LandXML 1.2 como capas WNT de nudos y elementos lineales, conservando el sistema de referencia de coordenadas declarado cuando está disponible.
 - `Resultados de EPANET` - Importa resultados hidráulicos, resultados de calidad o ambos desde simulaciones EPANET.
-- `Red desde XML` - Importa archivos WNT Network XML, incluidas versiones de red seleccionadas, o importa redes de tuberías LandXML 1.2 como capas WNT de nodos y elementos lineales.
+- `Red desde XML` - Importa archivos WNT Network XML, incluidas versiones de red seleccionadas, o importa redes de tuberías LandXML 1.2 como capas WNT de nudos y elementos lineales.
 
 ### Modificar
 
 Procesos disponibles:
 
-- `Elevación de nodos desde MDE` - Añade o actualiza elevaciones de nodos desde un ráster MDE.
-- `Elevación de nodos desde TIN (LandXML)` - Añade o actualiza elevaciones de nodos desde una superficie TIN LandXML seleccionada.
+- `Elevación de nudos desde MDE` - Añade o actualiza elevaciones de nudos desde un ráster MDE.
+- `Elevación de nudos desde TIN (LandXML)` - Añade o actualiza elevaciones de nudos desde una superficie TIN LandXML seleccionada.
 - `Dividir líneas en puntos` - Divide entidades de línea en posiciones de puntos.
 - `Fusionar redes` - Fusiona dos redes y valida el grafo final antes de crear las capas de salida.
 

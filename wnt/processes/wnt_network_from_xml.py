@@ -1,6 +1,7 @@
 """Import network layers from WNT Network XML or LandXML."""
 
 import json
+from pathlib import Path
 
 from qgis.PyQt.QtCore import QMetaType
 from qgis.core import (Qgis,
@@ -18,6 +19,7 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterString,
                        QgsProject,
                        QgsVectorLayer)
+from .widgets import XmlChoiceWidgetWrapper
 from .base import WntProcessingAlgorithm, parse_name_list, set_output_layer_name
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
@@ -125,7 +127,7 @@ def link_feature(network, link, fields):
     return feature
 
 
-def add_memory_layer(name, geometry, fields, crs, features, context=None):
+def add_memory_layer(name, geometry, fields, crs, features, context=None, group=None):
     """Register an additional per-network memory layer for Processing output loading."""
     uri = geometry
     if crs and crs.isValid():
@@ -138,6 +140,8 @@ def add_memory_layer(name, geometry, fields, crs, features, context=None):
     if context is not None and hasattr(context, "temporaryLayerStore"):
         context.temporaryLayerStore().addMapLayer(layer)
         details = QgsProcessingContext.LayerDetails(name, context.project(), name)
+        if group is not None:
+            details.groupName = group
         context.addLayerToLoadOnCompletion(layer.id(), details)
     else:
         QgsProject.instance().addMapLayer(layer)
@@ -235,25 +239,32 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
     def shortHelpString(self):
         return self.tr("""<p>Imports network node and link layers from XML.</p>
 <ul>
-<li><code>WNT Network XML</code> files are loaded by network name and version; empty version loads the latest version for each selected network.</li>
+<li><code>WNT Network XML</code> files load the latest version of each selected network.</li>
 <li><code>LandXML 1.2</code> pipe networks are converted to WNT node and link layers.</li>
-<li>Network names are written as a comma or semicolon separated list. If empty, all networks are loaded.</li>
+<li>Choose a network from the list or leave it blank to load all networks.</li>
 </ul>
         """)
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFile(self.INPUT, self.tr("XML file"), extension="xml"))
-        self.addParameter(QgsProcessingParameterString(self.VERSION_ID, self.tr("Version id"), optional=True))
-        self.addParameter(QgsProcessingParameterString(self.NETWORK_NAMES, self.tr("Network names"), optional=True))
+        self.add_network_selector()
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_NODES, self.tr("Nodes"), optional=True))
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_LINES, self.tr("Links"), optional=True))
         from .category_sinks import add_outputs
         from ..utils.utils_epanet_model import PHYSICAL_SECTIONS
         add_outputs(self, PHYSICAL_SECTIONS)
 
+    def add_network_selector(self):
+        parameter = QgsProcessingParameterString(self.NETWORK_NAMES, self.tr("Network names"), optional=True)
+        parameter.setMetadata({
+            'widget_wrapper': {'class': XmlChoiceWidgetWrapper},
+            'landxml_file_parameter': self.INPUT,
+        })
+        self.addParameter(parameter)
+
     def processAlgorithm(self, parameters, context, feedback):
         xml_file = self.parameterAsFile(parameters, self.INPUT, context)
-        version_id = self.parameterAsString(parameters, self.VERSION_ID, context) or None
+        version_id = parameters.get(self.VERSION_ID) or None
         network_names = parse_name_list(self.parameterAsString(parameters, self.NETWORK_NAMES, context))
         try:
             root_name = xml_root_name(xml_file)
@@ -293,7 +304,9 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
                     and self.parameterDefinition('OUTPUT_JUNCTIONS') is not None
                     and self.OUTPUT_NODES not in parameters and self.OUTPUT_LINES not in parameters):
                 from .typed_xml import import_network
-                categorized.update(import_network(self, network, parameters, context, feedback, first=typed_count == 0))
+                outputs = import_network(self, network, parameters, context, feedback, first=typed_count == 0,
+                                         group=Path(xml_file).stem)
+                categorized.update(outputs)
                 typed_count += 1
                 continue
             node_fields, link_fields, node_features, link_features, crs = wnt_layer_data(network)
@@ -306,15 +319,15 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
             if index == 0:
                 node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, node_fields, Qgis.WkbType.Point, crs)
                 link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, link_fields, Qgis.WkbType.LineString, crs)
-                set_output_layer_name(context, node_id, wnt_layer_name(network, "nodes"))
-                set_output_layer_name(context, link_id, wnt_layer_name(network, "links"))
+                set_output_layer_name(context, node_id, wnt_layer_name(network, "nodes"), Path(xml_file).stem)
+                set_output_layer_name(context, link_id, wnt_layer_name(network, "links"), Path(xml_file).stem)
                 for feature in node_features:
                     node_sink.addFeature(feature)
                 for feature in link_features:
                     link_sink.addFeature(feature)
             else:
-                add_memory_layer(wnt_layer_name(network, "nodes"), "Point", node_fields, crs, node_features, context)
-                add_memory_layer(wnt_layer_name(network, "links"), "LineString", link_fields, crs, link_features, context)
+                add_memory_layer(wnt_layer_name(network, "nodes"), "Point", node_fields, crs, node_features, context, Path(xml_file).stem)
+                add_memory_layer(wnt_layer_name(network, "links"), "LineString", link_fields, crs, link_features, context, Path(xml_file).stem)
 
         feedback.setProgress(100)
         info(feedback, "Input file", xml_file)
@@ -372,9 +385,9 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
         node_fields = first_network["node_fields"]
         link_fields = first_network["link_fields"]
         node_sink, node_id = self.parameterAsSink(parameters, self.OUTPUT_NODES, context, qfields(node_fields, NODE_FIELD_TYPES), Qgis.WkbType.Point, crs)
-        set_output_layer_name(context, node_id, layer_name(first_network, "nodes"))
+        set_output_layer_name(context, node_id, layer_name(first_network, "nodes"), Path(xml_file).stem)
         link_sink, link_id = self.parameterAsSink(parameters, self.OUTPUT_LINES, context, qfields(link_fields, LINK_FIELD_TYPES), Qgis.WkbType.LineString, crs)
-        set_output_layer_name(context, link_id, layer_name(first_network, "links"))
+        set_output_layer_name(context, link_id, layer_name(first_network, "links"), Path(xml_file).stem)
 
         netcnt = nodcnt = lnkcnt = 0
         for index, network in enumerate(selected_networks):
@@ -386,8 +399,8 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
             nodcnt += len(node_features)
             lnkcnt += len(link_features)
             if index > 0:
-                add_memory_layer(layer_name(network, "nodes"), "Point", qfields(node_fields, NODE_FIELD_TYPES), crs, node_features, context)
-                add_memory_layer(layer_name(network, "links"), "LineString", qfields(link_fields, LINK_FIELD_TYPES), crs, link_features, context)
+                add_memory_layer(layer_name(network, "nodes"), "Point", qfields(node_fields, NODE_FIELD_TYPES), crs, node_features, context, Path(xml_file).stem)
+                add_memory_layer(layer_name(network, "links"), "LineString", qfields(link_fields, LINK_FIELD_TYPES), crs, link_features, context, Path(xml_file).stem)
                 continue
             for feature in node_features:
                 node_sink.addFeature(feature)

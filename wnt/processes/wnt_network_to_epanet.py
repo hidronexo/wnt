@@ -13,7 +13,6 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterString)
 
 from .base import WntProcessingAlgorithm, missing_fields, problem_text
-from .widgets import EpanetWorkflowWidgetWrapper
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
 from ..utils import utils_core as tools
@@ -105,7 +104,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
 
     # Stable presentation contract, independent of locale and serialization order.
     OPTION_GROUPS = (
-        ('Hydraulics', ('EPANET_VERSION', 'FLOW_UNITS', 'HEADLOSS',
+        ('Hydraulics', ('EPANET_VERSION', 'FLOW_UNITS',
               'DEMAND_MULTIPLIER', 'DEFAULT_PATTERN', 'INPUT_DEFINITIONS',
               'VISCOSITY', 'SPECIFIC_GRAVITY', 'HYDRAULICS_MODE', 'HYDRAULICS_FILE', 'MAP_FILE')),
         ('Emitters', ('EMITTER_EXPONENT',)),
@@ -118,7 +117,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
                                    'CHECK_FREQUENCY', 'MAXIMUM_CHECKS', 'DAMPING_LIMIT')),
         ('EPANET 2.2', ('DEMAND_MODEL', 'MINIMUM_PRESSURE', 'REQUIRED_PRESSURE',
                         'PRESSURE_EXPONENT', 'MAXIMUM_HEAD_ERROR', 'MAXIMUM_FLOW_CHANGE')),
-        ('Times', ('DURATION', 'HYDRAULIC_TIMESTEP', 'QUALITY_TIMESTEP', 'RULE_TIMESTEP',
+        ('Times', ('HYDRAULIC_TIMESTEP', 'QUALITY_TIMESTEP', 'RULE_TIMESTEP',
                    'PATTERN_TIMESTEP', 'PATTERN_START', 'REPORT_TIMESTEP', 'REPORT_START',
                    'START_CLOCKTIME', 'STATISTIC')),
         ('Report', ('REPORT_PAGE_SIZE', 'REPORT_FILE', 'REPORT_STATUS', 'REPORT_SUMMARY',
@@ -167,15 +166,12 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
                 else Qgis.ProcessingSourceType.VectorLine
             )
             self.addParameter(QgsProcessingParameterFeatureSource(
-                parameter, self.tr(section.title()), [geometry], optional=True,
+                parameter, self.tr(f"{section.title()} layer"), [geometry], optional=True,
             ))
         workflow_parameter = QgsProcessingParameterEnum(
             self.WORKFLOW, self.tr("Output mode"),
             options=[self.tr(value) for value in self.WORKFLOW_OPTIONS], defaultValue=self.WORKFLOW_EXISTING,
         )
-        workflow_parameter.setMetadata({
-            "widget_wrapper": {"class": EpanetWorkflowWidgetWrapper},
-        })
         self.addParameter(workflow_parameter)
         existing_parameter = QgsProcessingParameterFile(
             self.INPUT_EPANET, self.tr("Existing EPANET model file"), extension="inp", optional=True,
@@ -190,7 +186,8 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
             defaultValue=self.FLOW_UNIT_OPTIONS.index("LPS"),
         ))
         self._add_scratch_parameter(QgsProcessingParameterEnum(
-            self.HEADLOSS, self.tr("Headloss formula"), options=list(self.HEADLOSS_OPTIONS), defaultValue=0,
+            self.HEADLOSS, self.tr("Headloss formula"), options=[self.tr("Hazen-Williams"), self.tr("Darcy-Weisbach"), self.tr("Chezy-Manning")],
+            defaultValue=0,
         ))
         self._add_scratch_parameter(QgsProcessingParameterEnum(
             self.DEMAND_MODEL, self.tr("Demand model (EPANET 2.2)"), options=list(self.DEMAND_MODEL_OPTIONS), defaultValue=0,
@@ -231,8 +228,10 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
                     arguments['minValue'] = choices[0]
                 if choices[1] is not None:
                     arguments['maxValue'] = choices[1]
-                if kind == 'integer':
-                    arguments['type'] = Qgis.ProcessingNumberParameterType.Integer
+                arguments['type'] = (
+                    Qgis.ProcessingNumberParameterType.Integer if kind == 'integer'
+                    else Qgis.ProcessingNumberParameterType.Double
+                )
                 parameter = QgsProcessingParameterNumber(key, self.tr(label), **arguments)
             else:
                 parameter = QgsProcessingParameterString(key, self.tr(label), defaultValue=default, optional=default == '')
@@ -244,6 +243,12 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
             defaultValue=[cell for field in REPORT_FIELDS for cell in (field, '', '', '', '')],
             optional=True,
         ))
+        for name in (self.HEADLOSS, 'DURATION'):
+            parameter = self._scratch_parameters.pop(name)
+            parameter.setDescription(parameter.description().split(' — ', 1)[-1])
+            parameter.setFlags(parameter.flags() & ~Qgis.ProcessingParameterFlag.Advanced)
+            self.addParameter(parameter)
+
         family_labels = {
             'Hydraulics': self.tr('Hydraulics'),
             'Emitters': self.tr('Emitters'),
@@ -275,7 +280,7 @@ class NetworkToEpanetAlgorithm(WntProcessingAlgorithm):
         if minimum is not None:
             kwargs["minValue"] = minimum
         self._add_scratch_parameter(
-            QgsProcessingParameterNumber(name, self.tr(label), **kwargs),
+            QgsProcessingParameterNumber(name, self.tr(label), type=Qgis.ProcessingNumberParameterType.Double, **kwargs),
         )
 
     def checkParameterValues(self, parameters, context):

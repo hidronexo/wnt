@@ -84,6 +84,7 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
                 self.tr('Field containing demand'),
                 'demand',
                 self.INPUT_NODES,
+                type=Qgis.ProcessingFieldParameterDataType.Numeric,
                 allowMultiple=True,
                 optional=False
                 )
@@ -111,6 +112,12 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
         missing = missing_fields(nodes, ['id', *defields])
         if missing:
             error(feedback, "Node layer is missing required fields: " + ", ".join(missing))
+
+        fields = nodes.fields()
+        for name in defields:
+            index = fields.indexFromName(name)
+            if index >= 0 and not fields.at(index).isNumeric():
+                error(feedback, f"Demand field must be numeric: {name}")
 
         # WRITE FILE
         cnt = 0

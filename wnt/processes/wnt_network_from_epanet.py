@@ -20,12 +20,19 @@ from .messages import crs as log_crs
 from .messages import error, finish, info, start
 from ..utils import utils_core as tools
 from ..utils.utils_epanet_model import (
-    LAYER_SCHEMAS, detect_epanet_version, normalise_source, read_sections,
+    LAYER_SCHEMAS, NODE_SECTIONS, detect_epanet_version, normalise_source, read_sections,
 )
 from ..utils.utils_parser import parse_tokens
 
 
 TYPE_MAP = {"string": QMetaType.Type.QString, "double": QMetaType.Type.Double}
+
+
+def set_model_layer_properties(layer, model_name, source, version, section):
+    layer.setCustomProperty("wnt/model_name", model_name)
+    layer.setCustomProperty("wnt/source_inp", source)
+    layer.setCustomProperty("wnt/epanet_version", version)
+    layer.setCustomProperty("wnt/epanet_section", section)
 
 
 class ModelLayerPostProcessor(QgsProcessingLayerPostProcessorInterface):
@@ -39,10 +46,7 @@ class ModelLayerPostProcessor(QgsProcessingLayerPostProcessorInterface):
         self.section = section
 
     def postProcessLayer(self, layer, context, feedback):  # noqa: N802
-        layer.setCustomProperty("wnt/model_name", self.model_name)
-        layer.setCustomProperty("wnt/source_inp", self.source)
-        layer.setCustomProperty("wnt/epanet_version", self.version)
-        layer.setCustomProperty("wnt/epanet_section", self.section)
+        set_model_layer_properties(layer, self.model_name, self.source, self.version, self.section)
         project = context.project() if context is not None else None
         project = project or QgsProject.instance()
         root = project.layerTreeRoot()
@@ -217,7 +221,11 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
             options=[self.tr(value) for value in self.VERSION_OPTIONS], defaultValue=0,
         ))
         for section, output in self.OUTPUTS.items():
-            self.addParameter(QgsProcessingParameterFeatureSink(output, self.tr(section.title())))
+            geometry = (Qgis.ProcessingSourceType.VectorPoint if section in NODE_SECTIONS
+                        else Qgis.ProcessingSourceType.VectorLine)
+            self.addParameter(QgsProcessingParameterFeatureSink(
+                output, self.tr(f"{section.title()} layer"), geometry, createByDefault=True
+            ))
 
     def processAlgorithm(self, parameters, context, feedback):
         inp_path = self.parameterAsFile(parameters, self.INPUT, context)
@@ -254,6 +262,9 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
             result[output] = destination
             set_output_layer_name(context, destination, f"{model_name}_{section.lower()}")
             if context is not None:
+                temporary_layer = context.temporaryLayerStore().mapLayer(destination)
+                if temporary_layer is not None:
+                    set_model_layer_properties(temporary_layer, model_name, source, version, section)
                 details = context.layerToLoadOnCompletionDetails(destination)
                 details.groupName = model_name
                 processor = ModelLayerPostProcessor(model_name, source, version, section)

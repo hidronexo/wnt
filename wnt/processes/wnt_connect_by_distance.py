@@ -29,6 +29,9 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
 
 
 
+    def flags(self):
+        return super().flags() | Qgis.ProcessingAlgorithmFlag.HideFromToolbox
+
     def createInstance(self):
         """
         Create a instance and return a new copy of algorithm.

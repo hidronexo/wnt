@@ -3,7 +3,6 @@
 from qgis.core import (
     QgsProcessingParameterFeatureSink,
     QgsProcessingParameterFile,
-    QgsProcessingParameterString,
 )
 
 from .base import parse_name_list
@@ -27,14 +26,14 @@ class NetworkFromLandXMLAlgorithm(NetworkFromXmlAlgorithm):
         return self.tr("""<p>Imports pipe networks from a LandXML 1.2 file.</p>
 <ul>
 <li>Creates WNT node and link layers for pressure, sanitary and storm networks.</li>
-<li>Network names are written as a comma or semicolon separated list. If empty, all networks are loaded.</li>
+<li>Choose a network from the list or leave it blank to load all networks.</li>
 <li>Uses the coordinate reference system stored in the LandXML file when available.</li>
 </ul>
         """)
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFile(self.INPUT, self.tr("LandXML file"), extension="xml"))
-        self.addParameter(QgsProcessingParameterString(self.NETWORK_NAMES, self.tr("Network names"), optional=True))
+        self.add_network_selector()
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_NODES, self.tr("Nodes")))
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_LINES, self.tr("Links")))
 

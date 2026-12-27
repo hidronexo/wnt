@@ -1,20 +1,28 @@
 """Assign demand sources to target network nodes."""
 
+from collections import Counter
+
 from qgis.PyQt.QtCore import QMetaType
 from qgis.core import (Qgis,
                        QgsFeature,
                        QgsField,
                        QgsFields,
+                       QgsGeometry,
                        QgsLineString,
                        QgsPoint,
+                       QgsProcessingParameterDistance,
+                       QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
+                       QgsProcessingParameterNumber,
                        QgsSpatialIndex)
 from .base import (WntProcessingAlgorithm, missing_fields, numeric_value,
                    require_projected_crs, set_progress)
+from .base import OUTPUT_MODE_NEW, OUTPUT_MODE_OPTIONS, OUTPUT_MODE_UPDATE
+from .demand_outputs import ASSIGNMENT_COUNT, RESERVED_ASSIGNMENT_FIELDS, demand_field_definitions, update_demand_nodes
 from .messages import crs as log_crs
-from .messages import error, finish, info, start
+from .messages import error, finish, info, start, warning
 
 class AssignDemandAlgorithm(WntProcessingAlgorithm):
     """
@@ -25,7 +33,10 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
     INPUT_SOURCE = 'INPUT_SOURCE'
     FIELDS_SOURCE = 'FIELDS_SOURCE'
     INPUT_TARGET = 'INPUT_TARGET'
+    MAX_ASSIGNMENTS = 'MAX_ASSIGNMENTS'
+    MAX_DISTANCE = 'MAX_DISTANCE'
     OUTPUT_ASSIGNMENTS = 'OUTPUT_ASSIGNMENTS'
+    OUTPUT_MODE = 'OUTPUT_MODE'
     OUTPUT_NODES = 'OUTPUT_NODES'
 
 
@@ -65,8 +76,8 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         """
         return self.tr('''<p>Assigns demand from a <b>source layer</b> to a <b>target node layer</b> using the nearest target feature.</p>
 <ul>
-<li>Both input layers must contain an <code>id</code> field.</li>
-<li>The selected source demand fields are copied and accumulated in the target layer.</li>
+<li>Sources may be points, lines or polygons. Both layers must contain a unique <code>id</code> field.</li>
+<li>Demand is split equally across selected destinations and accumulated in the target layer.</li>
 <li>The output assignment layer stores the connection lines between source and target features.</li>
 </ul>
 <p>Use <b>Update assignment</b> after editing assignment lines.</p>
@@ -82,7 +93,7 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_SOURCE,
                 self.tr('Source layer'),
-                types=[Qgis.ProcessingSourceType.VectorPoint]
+                types=[Qgis.ProcessingSourceType.VectorAnyGeometry]
                 )
             )
         self.addParameter(
@@ -103,6 +114,20 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
                 )
             )
 
+        self.addParameter(QgsProcessingParameterNumber(
+            self.MAX_ASSIGNMENTS, self.tr('Maximum assignments per source'),
+            type=Qgis.ProcessingNumberParameterType.Integer, defaultValue=1, minValue=1,
+        ))
+        self.addParameter(QgsProcessingParameterDistance(
+            self.MAX_DISTANCE, self.tr('Maximum connection distance (0 = unlimited)'),
+            defaultValue=0.0, parentParameterName=self.INPUT_SOURCE, minValue=0.0,
+        ))
+
+        self.addParameter(QgsProcessingParameterEnum(
+            self.OUTPUT_MODE, self.tr('Output mode'),
+            options=[self.tr(option) for option in OUTPUT_MODE_OPTIONS], defaultValue=OUTPUT_MODE_NEW,
+        ))
+
         # ADD PAIRS FEATURE SINK
         self.addParameter(
             QgsProcessingParameterFeatureSink(
@@ -113,7 +138,8 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         self.addParameter(
             QgsProcessingParameterFeatureSink(
                 self.OUTPUT_NODES,
-                self.tr('Junctions with demands layer')
+                self.tr('Network junction layer where demands connect'),
+                optional=True, createByDefault=True
             )
         )
 
@@ -125,6 +151,20 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         slayer = self.parameterAsSource(parameters, self.INPUT_SOURCE, context)
         sfields = list(self.parameterAsFields(parameters, self.FIELDS_SOURCE, context) or [])
         tlayer = self.parameterAsSource(parameters, self.INPUT_TARGET, context)
+        update = self.OUTPUT_MODE in parameters and self.parameterAsEnum(
+            parameters, self.OUTPUT_MODE, context
+        ) == OUTPUT_MODE_UPDATE
+        target_layer = self.parameterAsVectorLayer(parameters, self.INPUT_TARGET, context) if update else None
+        if update and target_layer is None:
+            error(feedback, "Select a writable input junction layer to update")
+
+        max_distance = self.parameterAsDouble(parameters, self.MAX_DISTANCE, context) if self.MAX_DISTANCE in parameters else 0
+        if max_distance < 0:
+            error(feedback, "Maximum connection distance must be zero or greater")
+
+        max_assignments = self.parameterAsInt(parameters, self.MAX_ASSIGNMENTS, context) if self.MAX_ASSIGNMENTS in parameters else 1
+        if max_assignments < 1:
+            error(feedback, "Maximum assignments per source must be at least one")
 
         # CHECK CRS
         crs = slayer.sourceCrs()
@@ -135,6 +175,8 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         if not sfields:
             error(feedback, "At least one source demand field is required")
 
+        if any(name.casefold() in RESERVED_ASSIGNMENT_FIELDS for name in sfields):
+            error(feedback, "Demand field names cannot be source, target or n_assign")
         source_missing = missing_fields(slayer, ['id', *sfields])
         if source_missing:
             error(feedback, "Source layer is missing required fields: " + ", ".join(source_missing))
@@ -150,8 +192,9 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         fields = QgsFields()
         fields.append(QgsField('source', QMetaType.Type.QString))
         fields.append(QgsField('target', QMetaType.Type.QString))
-        for field in sfields:
-            fields.append(QgsField(field, QMetaType.Type.Double))
+        field_defs = demand_field_definitions(sfields)
+        for field in field_defs:
+            fields.append(field)
 
         (assignment_sink, assignment_id) = self.parameterAsSink(
             parameters,
@@ -165,18 +208,9 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         tfields = tlayer.fields()
         node_fields = QgsFields(tfields)
         existing_node_fields = set(tfields.names())
-        for field in sfields:
-            if field not in existing_node_fields:
-                node_fields.append(QgsField(field, QMetaType.Type.Double))
-
-        (node_sink, node_id) = self.parameterAsSink(
-            parameters,
-            self.OUTPUT_NODES,
-            context,
-            node_fields,
-            Qgis.WkbType.Point,
-            crs
-        )
+        for field in field_defs:
+            if field.name() not in existing_node_fields:
+                node_fields.append(field)
 
         # FETCH FIELD INDICES
         t_id_idx = tlayer.fields().lookupField('id')
@@ -193,7 +227,7 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
 
         # SPATIAL INDEX FOR TARGET LAYER
         feedback.pushInfo("Building spatial index for target layer...")
-        t_index = QgsSpatialIndex(tlayer.getFeatures())
+        t_index = QgsSpatialIndex(tlayer.getFeatures(), flags=QgsSpatialIndex.Flag.FlagStoreFeatureGeometries)
 
         # MAP FOR TARGET FEATURES (to avoid re-fetching)
         t_features = {f.id(): f for f in tlayer.getFeatures()}
@@ -216,41 +250,52 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
                 values[(t_id, field)] = 0.0
 
         assignment_features = []
+        unconnected = []
+        seen_sources = set()
+        incoming = Counter()
         total_s = slayer.featureCount()
         for cnt, sfeature in enumerate(slayer.getFeatures(), start=1):
             if feedback.isCanceled():
                 return {}
 
             s_geom = sfeature.geometry()
-            if hasattr(s_geom, 'isMultipart') and s_geom.isMultipart():
-                error(feedback, f"Source feature {sfeature.id()} has multipart geometry")
-            sxy = s_geom.asPoint()
+            s_id = sfeature.attributes()[s_id_idx]
+            if s_id in seen_sources:
+                error(feedback, f"Source layer contains duplicate ids: {s_id}")
+            seen_sources.add(s_id)
 
-            # Use spatial index to find the nearest neighbor
-            nearest_ids = t_index.nearestNeighbor(sxy, 1)
-            if not nearest_ids or nearest_ids[0] not in t_features:
+            if isinstance(s_geom, QgsGeometry):
+                nearest_ids = [] if s_geom.isEmpty() else t_index.nearestNeighbor(s_geom, max_assignments, max_distance)
+            else:
+                nearest_ids = t_index.nearestNeighbor(s_geom.asPoint(), max_assignments)
+            if not nearest_ids:
+                unconnected.append(str(s_id))
                 set_progress(feedback, 0, 50, cnt, total_s)
                 continue
 
-            cfeature = t_features[nearest_ids[0]]
-            c_id = cfeature.attributes()[t_id_idx]
-            s_id = sfeature.attributes()[s_id_idx]
-
-            f = QgsFeature(fields)
-            spoint = QgsPoint(sxy)
-            cpoint = QgsPoint(cfeature.geometry().asPoint())
-            f.setGeometry(QgsLineString([spoint, cpoint]))
-
-            attr = [s_id, c_id]
-            for field in sfields:
-                s_val = source_value(sfeature, field)
-                if s_val is None:
-                    return {}
-                attr.append(s_val)
-                values[(c_id, field)] += s_val
-
-            f.setAttributes(attr)
-            assignment_features.append(f)
+            candidates = [t_features[fid] for fid in nearest_ids]
+            if isinstance(s_geom, QgsGeometry):
+                candidates.sort(key=lambda feature: (
+                    s_geom.distance(feature.geometry()), str(feature.attributes()[t_id_idx]),
+                ))
+            selected = candidates[:max_assignments]
+            demand = [source_value(sfeature, field) / len(selected) for field in sfields]
+            for target in selected:
+                target_id = target.attributes()[t_id_idx]
+                target_geometry = target.geometry()
+                if not isinstance(s_geom, QgsGeometry):
+                    source_point = s_geom.asPoint()
+                elif s_geom.intersects(target_geometry):
+                    source_point = target_geometry.asPoint()
+                else:
+                    source_point = s_geom.nearestPoint(target_geometry).asPoint()
+                feature = QgsFeature(fields)
+                feature.setGeometry(QgsLineString([QgsPoint(source_point), QgsPoint(target_geometry.asPoint())]))
+                feature.setAttributes([s_id, target_id, *demand, len(selected)])
+                incoming[target_id] += 1
+                assignment_features.append(feature)
+                for field, amount in zip(sfields, demand):
+                    values[(target_id, field)] += amount
 
             if len(assignment_features) >= 200:
                 assignment_sink.addFeatures(assignment_features)
@@ -263,41 +308,48 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         if assignment_features:
             assignment_sink.addFeatures(assignment_features)
 
-        # WRITE NODE LAYER
-        node_features = []
+        def node_values(feature):
+            target_id = feature.attributes()[t_id_idx]
+            return {**{field: values[(target_id, field)] for field in sfields},
+                    ASSIGNMENT_COUNT: incoming[target_id]}
+
+        if feedback.isCanceled():
+            return {}
         total_t = tlayer.featureCount()
-        for cnt, tfeature in enumerate(t_features.values(), start=1):
-            if feedback.isCanceled():
-                return {}
-
-            t_id = tfeature.attributes()[t_id_idx]
-            attr = list(tfeature.attributes())
-            if len(attr) < len(node_fields):
+        if update:
+            try:
+                node_id = update_demand_nodes(target_layer, t_features.values(), field_defs, node_values)
+            except RuntimeError as exc:
+                error(feedback, str(exc))
+        else:
+            node_sink, node_id = self.parameterAsSink(
+                parameters, self.OUTPUT_NODES, context, node_fields, Qgis.WkbType.Point, crs,
+            )
+            node_features = []
+            for cnt, tfeature in enumerate(t_features.values(), start=1):
+                if feedback.isCanceled():
+                    return {}
+                attr = list(tfeature.attributes())
                 attr.extend([None] * (len(node_fields) - len(attr)))
-            for field in sfields:
-                index = node_fields.lookupField(field)
-                if index >= 0:
-                    attr[index] = values[(t_id, field)]
-
-            f = QgsFeature(node_fields)
-            f.setGeometry(tfeature.geometry())
-            f.setAttributes(attr)
-            node_features.append(f)
-
-            if len(node_features) >= 200:
+                for name, value in node_values(tfeature).items():
+                    attr[node_fields.lookupField(name)] = value
+                feature = QgsFeature(node_fields)
+                feature.setGeometry(tfeature.geometry())
+                feature.setAttributes(attr)
+                node_features.append(feature)
+                if len(node_features) >= 200:
+                    node_sink.addFeatures(node_features)
+                    node_features = []
+                if cnt % 100 == 0 or cnt == total_t:
+                    set_progress(feedback, 50, 100, cnt, total_t)
+            if node_features:
                 node_sink.addFeatures(node_features)
-                node_features = []
-
-            # SHOW PROGRESS
-            if cnt % 100 == 0 or cnt == total_t:
-                set_progress(feedback, 50, 100, cnt, total_t)
-
-        if node_features:
-            node_sink.addFeatures(node_features)
 
         # SHOW PROGRESS
         info(feedback, "Source features", total_s)
         info(feedback, "Target features", total_t)
+        if unconnected:
+            warning(feedback, "Unconnected sources: " + ", ".join(unconnected))
         nncnt = sum(1 for value in values.values() if abs(value) > 0)
         info(feedback, "Non-zero assignments", nncnt)
         finish(feedback)

@@ -14,7 +14,7 @@ from .messages import error, finish, info, start, warning
 
 class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
     """
-    Build a ppno data file (.ext) from node and link data.
+    Build a ppno data file (.pno) from node and link data.
     """
 
     # DEFINE CONSTANTS
@@ -57,7 +57,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         Returns the translated algorithm name, which should be used for any
         user-visible display of the algorithm name.
         """
-        return self.tr('Network to pressure pipe optimization data file (.ext)')
+        return self.tr('Network to pressure pipe optimization data file (.pno)')
 
     def group(self):
         """
@@ -75,12 +75,12 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         """
         Returns a localised short helper string for the algorithm.
         """
-        return self.tr('''<p>Creates a PPNO <code>.ext</code> data file for pipe sizing.</p>
+        return self.tr('''<p>Creates a PPNO <code>.pno</code> data file for pipe sizing.</p>
 <ul>
 <li>The required pressure must be stored in a node layer field.</li>
 <li>The pipe group must be stored in a link layer field.</li>
 <li>The EPANET <code>.inp</code> file must contain the model to optimize.</li>
-<li>The pipe catalog is selected directly as an external <code>.cat</code> file.</li>
+<li>The pipe catalog is selected directly as an external <code>.pnc</code> file.</li>
 <li>PPNO runs EPANET simulations, applies minimum pressure constraints, and optionally runs global optimization algorithms.</li>
 </ul>
         ''')
@@ -104,6 +104,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
                 self.tr('Required pressure field'),
                 'Required pressure',
                 self.INPUT_NODES,
+                type=Qgis.ProcessingFieldParameterDataType.Numeric,
                 allowMultiple=False,
                 optional=False
                 )
@@ -145,7 +146,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFile(
                 self.INPUT_CATALOG,
                 self.tr('PPNO pipe catalog file'),
-                extension='cat'
+                extension='pnc'
                 )
             )
 
@@ -154,7 +155,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFileDestination(
                 self.OUTPUT,
                 self.tr('Output ppno file'),
-                fileFilter='*.ext'
+                fileFilter='*.pno'
                 )
             )
     def processAlgorithm(self, parameters, context, feedback):
@@ -197,7 +198,8 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         if self._catalog_has_section_header(catalog_bytes):
             error(feedback, 'PPNO pipe catalog must not contain section headers')
 
-        catalog_file = Path(extfile).with_suffix('.cat')
+        legacy = Path(extfile).suffix.lower() == '.ext'
+        catalog_file = Path(extfile).with_suffix('.cat' if legacy else '.pnc')
         if catalog_file.exists():
             warning(feedback, f"Existing pipe catalog will be overwritten: {catalog_file}")
         from ..utils.export_files import catalog_groups, publish_files, ModelReferences, pressure_value
@@ -210,7 +212,8 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         ppnof.sections['INP'] = [epanet_file]
         ppnof.sections['OPTIONS'] = []
         if selected_algorithms:
-            ppnof.sections['OPTIONS'].append(parser.format_tokens(('Algorithm', *selected_algorithms)))
+            words = ('Algorithm', *selected_algorithms) if legacy else selected_algorithms
+            ppnof.sections['OPTIONS'].append(parser.format_tokens(words))
         ppnof.sections['PIPE_CATALOG'] = [catalog_file.name]
         ppnof.sections['PRESSURES'] = []
         ppnof.sections['PIPES'] = []
@@ -239,11 +242,15 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         # WRITE EXT FILE
         try:
             text = ''.join('[' + name + ']\n' + '\n'.join(lines) + '\n\n'
-                           for name, lines in ppnof.sections.items()) + '[END]\n'
+                           for name, lines in ppnof.sections.items())
+            if legacy:
+                text += '[END]\n'
             if feedback.isCanceled():
                 return {}
-            publish_files({extfile: text.encode('latin-1'), catalog_file: catalog_bytes},
-                          inputs=(epanet_file, catalog_input_file))
+            files = {extfile: text.encode('latin-1' if legacy else 'utf-8')}
+            if legacy or catalog_file.resolve() != catalog_source.resolve():
+                files[catalog_file] = catalog_bytes
+            publish_files(files, inputs=(epanet_file, catalog_input_file))
         except UnicodeEncodeError as exc:
             error(feedback, "Output contains characters that cannot be written with PPNO latin-1 encoding: " + str(exc))
 

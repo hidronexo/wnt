@@ -218,7 +218,7 @@ class SplitLinesAtPointsAlgorithm(WntProcessingAlgorithm):
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_POINTS,
-                self.tr('Input point layer'),
+                self.tr('Cut point layer'),
                 [Qgis.ProcessingSourceType.VectorPoint]
                 )
             )

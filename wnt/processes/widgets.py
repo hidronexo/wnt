@@ -4,6 +4,10 @@ from pathlib import Path
 
 from qgis.PyQt.QtWidgets import QComboBox
 from qgis.PyQt.QtCore import QTimer
+from qgis.core import (
+    QgsProcessingContext, QgsProcessingFeatureSourceDefinition, QgsProcessingUtils,
+    QgsProject, QgsVectorLayer, QgsWkbTypes,
+)
 try:
     from processing.gui.wrappers import EnumWidgetWrapper, WidgetWrapper, FeatureSourceWidgetWrapper
 except ImportError:
@@ -78,34 +82,43 @@ class ConditionalSourceWidgetWrapper(DependencyMixin, FeatureSourceWidgetWrapper
     """Native source control with shared parameter dependencies."""
 
 
-class EpanetWorkflowWidgetWrapper(EnumWidgetWrapper):
-    """Enable only the parameters used by the selected EPANET workflow."""
+class ElevationSourceWidgetWrapper(EnumWidgetWrapper):
+    """Keep the original enum values while hiding endpoint Z for 2D layers."""
 
     def postInitialize(self, wrappers):
-        self._dependent_wrappers = []
-        for wrapper in wrappers:
-            try:
-                metadata = wrapper.parameterDefinition().metadata()
-            except AttributeError:
-                continue
-            if metadata.get("epanet_scratch_only") or metadata.get("epanet_existing_only"):
-                self._dependent_wrappers.append(wrapper)
-        self.widget.currentIndexChanged.connect(lambda *_args: self._update_enabled_state())
-        self._update_enabled_state()
+        metadata = self.parameterDefinition().metadata()
+        self._z_index = metadata['line_z_option']
+        self._source = next(
+            wrapper for wrapper in wrappers
+            if wrapper.parameterDefinition().name() == metadata['line_source_parameter']
+        )
+        self._dependent = [
+            (wrapper, wrapper.parameterDefinition().metadata()['elevation_mode'])
+            for wrapper in wrappers if 'elevation_mode' in wrapper.parameterDefinition().metadata()
+        ]
+        self._source.widgetValueHasChanged.connect(self._refresh_controls)
+        self.widget.currentIndexChanged.connect(self._refresh_controls)
+        self._refresh_controls()
 
-    def _update_enabled_state(self):
-        try:
-            scratch = int(self.value()) == 1
-        except (AttributeError, TypeError, ValueError):
-            scratch = False
-        for wrapper in self._dependent_wrappers:
-            metadata = wrapper.parameterDefinition().metadata()
-            enabled = scratch if metadata.get("epanet_scratch_only") else not scratch
-            widget = getattr(wrapper, "widget", None)
-            if widget is None and hasattr(wrapper, "wrappedWidget"):
+    def _refresh_controls(self, *_args):
+        layer = wrapper_value(self._source)
+        if isinstance(layer, QgsProcessingFeatureSourceDefinition):
+            layer = layer.source.staticValue()
+        if isinstance(layer, str) and layer:
+            context = QgsProcessingContext()
+            context.setProject(QgsProject.instance())
+            layer = QgsProcessingUtils.mapLayerFromString(layer, context, allowLoadingNewLayers=False)
+        has_z = isinstance(layer, QgsVectorLayer) and QgsWkbTypes.hasZ(layer.wkbType())
+        self.widget.view().setRowHidden(self._z_index, not has_z)
+        self.widget.model().item(self._z_index).setEnabled(has_z)
+        if not has_z and self.widget.currentIndex() == self._z_index:
+            self.widget.setCurrentIndex(0)
+        for wrapper, mode in self._dependent:
+            widget = getattr(wrapper, 'widget', None)
+            if widget is None:
                 widget = wrapper.wrappedWidget()
             if widget is not None:
-                widget.setEnabled(enabled)
+                widget.setEnabled(self.widget.currentIndex() == mode)
 
 
 class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
@@ -118,7 +131,7 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
         self._refresh_timer.setInterval(200)
         self._refresh_timer.timeout.connect(self._refresh_surfaces)
         widget = QComboBox()
-        widget.setEditable(True)
+        widget.setEditable(not self.parameterDefinition().metadata().get('surface_choice_only', False))
         widget.currentTextChanged.connect(
             lambda _text: self.widgetValueHasChanged.emit(self)
         )
@@ -195,45 +208,142 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
 
 
 class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
-    """Debounced network/version choices; keep blank as the automatic choice."""
-
-    def postInitialize(self, wrappers):
-        self._network_wrapper = next((wrapper for wrapper in wrappers
-                                      if wrapper.parameterDefinition().name() == 'NETWORK_NAMES'), None)
-        super().postInitialize(wrappers)
-        if self.parameterDefinition().name() == 'VERSION_ID' and self._network_wrapper is not None:
-            self._network_wrapper.widgetValueHasChanged.connect(lambda *_args: self._refresh_timer.start())
+    """List the networks in the selected file. A blank choice imports all."""
 
     def _refresh_surfaces(self):
         current = self.value()
         names = []
         reason = ''
-        version = self.parameterDefinition().name() == 'VERSION_ID'
         try:
             path = self._selected_file()
             if path and Path(path).is_file():
                 root = safe_xml_parse(path).getroot()
                 if root.tag == 'wntNetworkStore':
-                    networks = root.findall('network')
-                    if version:
-                        selected = wrapper_value(self._network_wrapper) if self._network_wrapper is not None else ''
-                        if selected:
-                            networks = [network for network in networks if network.get('id') == selected]
-                        sets = [{item.get('id') for item in network.findall('version')} for network in networks]
-                        names = sorted(set.intersection(*sets)) if sets else []
-                    else:
-                        names = [network.get('id') for network in networks]
-                elif not version:
-                    names = [item.get('name') for item in root.iter() if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
-        except Exception as exc:
+                    names = [network.get('id') for network in root.findall('network')]
+                else:
+                    names = [item.get('name') for item in root.iter()
+                             if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+        except (OSError, ValueError, SyntaxError) as exc:
             reason = str(exc)
         self.widget.blockSignals(True)
         self.widget.clear()
-        self.widget.addItems([''] + [name for name in names if name])
+        self.widget.addItems([''] + [name for name in dict.fromkeys(names) if name])
         if current in names:
             self.widget.setCurrentText(current)
-        self.widget.setEnabled(bool(names))
+        self.widget.setEnabled(any(names))
         self.widget.setToolTip(reason)
         self.widget.blockSignals(False)
         if current != self.value():
             self.widgetValueHasChanged.emit(self)
+
+def configure_native_panel(panel):
+    """Connect WNT controls to the native QGIS 4 Processing panel."""
+    context = panel.processingContext()
+    if context is not None and context.project() is None:
+        context.setProject(QgsProject.instance())
+    wrappers = {wrapper.parameterDefinition().name(): wrapper for wrapper in panel.wrappers()}
+    metadata = {name: wrapper.parameterDefinition().metadata() for name, wrapper in wrappers.items()}
+    choices = {}
+    for name, settings in metadata.items():
+        file_name = settings.get('landxml_file_parameter')
+        if file_name:
+            choices[name] = connect_file_choices(
+                wrappers[name], wrappers[file_name], network_names=name == 'NETWORK_NAMES'
+            )
+
+    controllers = {controller for settings in metadata.values()
+                   for controller, _ in settings.get('wnt_enabled_when', [])}
+    controllers.update(settings['line_source_parameter'] for settings in metadata.values()
+                       if 'line_source_parameter' in settings)
+
+    def refresh(*_args):
+        values = {name: wrappers[name].parameterValue() for name in controllers if name in wrappers}
+        for name, settings in metadata.items():
+            source_name = settings.get('line_source_parameter')
+            if source_name:
+                layer = values[source_name]
+                if isinstance(layer, QgsProcessingFeatureSourceDefinition):
+                    layer = layer.source.staticValue()
+                if isinstance(layer, str) and layer:
+                    layer = QgsProject.instance().mapLayer(layer) or QgsProcessingUtils.mapLayerFromString(
+                        layer, panel.processingContext() or QgsProcessingContext(), allowLoadingNewLayers=False,
+                    )
+                combo = wrappers[name].wrappedWidget()
+                index = settings['line_z_option']
+                has_z = isinstance(layer, QgsVectorLayer) and QgsWkbTypes.hasZ(layer.wkbType())
+                combo.view().setRowHidden(index, not has_z)
+                combo.model().item(index).setEnabled(has_z)
+                if not has_z and combo.currentIndex() == index:
+                    combo.setCurrentIndex(0)
+                    values[name] = 0
+
+        for name, settings in metadata.items():
+            rules = settings.get('wnt_enabled_when')
+            elevation_mode = settings.get('elevation_mode')
+            if rules:
+                active = enabled(rules, values)
+            elif elevation_mode is not None:
+                active = values.get('ELEVATION_SOURCE') == elevation_mode
+            elif settings.get('epanet_existing_only'):
+                active = values.get('WORKFLOW') == 0
+            elif settings.get('epanet_scratch_only'):
+                active = values.get('WORKFLOW') == 1
+            else:
+                continue
+            control = choices[name] if name in choices else wrappers[name].wrappedWidget()
+            control.setEnabled(active)
+
+    for wrapper in wrappers.values():
+        wrapper.widgetValueHasChanged.connect(refresh)
+    refresh()
+
+
+def connect_file_choices(wrapper, file_wrapper, network_names):
+    """Use a combo to edit the string the native wrapper supplies to Processing."""
+    editor = wrapper.wrappedWidget()
+    combo = QComboBox(editor.parentWidget())
+    combo.setObjectName('wnt_file_choice_' + wrapper.parameterDefinition().name())
+    combo.setEditable(not wrapper.parameterDefinition().metadata().get('surface_choice_only', False))
+    editor.parentWidget().layout().replaceWidget(editor, combo)
+    editor.hide()
+    combo.currentTextChanged.connect(editor.setText)
+
+    def sync_editor(text):
+        if text != combo.currentText():
+            combo.setEditText(text)
+
+    editor.textChanged.connect(sync_editor)
+
+    def refresh(*_args):
+        path = str(file_wrapper.parameterValue() or '')
+        names = []
+        if path and Path(path).is_file():
+            try:
+                if network_names:
+                    root = safe_xml_parse(path).getroot()
+                    if root.tag == 'wntNetworkStore':
+                        names = [item.get('id') for item in root.findall('network')]
+                    else:
+                        names = [item.get('name') for item in root.iter()
+                                 if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+                    names = [''] + [name for name in dict.fromkeys(names) if name]
+                else:
+                    names = surface_names(path)
+            except (OSError, ValueError, SyntaxError):
+                names = []
+        current = editor.text()
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItems(names)
+        if current in names:
+            combo.setCurrentText(current)
+        combo.blockSignals(False)
+        editor.setText(combo.currentText())
+
+    timer = QTimer(combo)
+    timer.setSingleShot(True)
+    timer.setInterval(200)
+    timer.timeout.connect(refresh)
+    file_wrapper.widgetValueHasChanged.connect(lambda *_args: timer.start())
+    refresh()
+    return combo

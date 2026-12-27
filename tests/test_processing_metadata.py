@@ -5,7 +5,13 @@ import pytest
 pytest.importorskip("qgis")
 
 from qgis.core import QgsProcessingParameterDefinition, QgsUnitTypes
-from processing.gui.AlgorithmDialog import AlgorithmDialog
+from processing.gui.algorithm_widget import AlgorithmWidget
+from qgis.core import Qgis
+
+
+def processing_dialog(algorithm):
+    return algorithm.createCustomParametersWidget() or AlgorithmWidget(algorithm)
+
 
 from wnt.wnt_provider import WaterNetworkToolsProvider
 
@@ -25,9 +31,9 @@ def test_inp_dialog_layer_and_advanced_order():
     exporter = NetworkToEpanetAlgorithm()
     exporter.initAlgorithm()
     parameters = exporter.parameterDefinitions()
-    main = [p.name() for p in parameters if not p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
-    assert main == ['INPUT_' + name for name in categories] + ['WORKFLOW', 'INPUT_EPANET', 'OUTPUT']
-    advanced = [p for p in parameters if p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
+    main = [p.name() for p in parameters if not p.flags() & Qgis.ProcessingParameterFlag.Advanced]
+    assert main == ['INPUT_' + name for name in categories] + ['WORKFLOW', 'INPUT_EPANET', 'HEADLOSS', 'DURATION', 'OUTPUT']
+    advanced = [p for p in parameters if p.flags() & Qgis.ProcessingParameterFlag.Advanced]
     assert [p.name() for p in advanced] == [name for _, names in exporter.OPTION_GROUPS for name in names]
     families = [p.description().split(' — ')[0] for p in advanced if ' — ' in p.description()]
     contiguous = [family for index, family in enumerate(families) if index == 0 or family != families[index - 1]]
@@ -43,13 +49,13 @@ def test_inp_dialog_layer_and_advanced_order():
     assert [p.name() for p in importer.parameterDefinitions()] == ['INPUT', 'CRS', 'VERSION_MODE'] + [
         'OUTPUT_' + name for name in categories]
     for algorithm, prefix in ((exporter, 'INPUT_'), (importer, 'OUTPUT_')):
-        dialog = AlgorithmDialog(algorithm)
+        dialog = processing_dialog(algorithm)
         dialog.show()
         QGIS_APP.processEvents()
-        wrappers = dialog.mainWidget().wrappers
+        wrappers = {w.parameterDefinition().name(): w for w in dialog.mainWidget().wrappers()}
         for category in categories:
             assert prefix + category in wrappers
-            assert not algorithm.parameterDefinition(prefix + category).flags() & QgsProcessingParameterDefinition.FlagAdvanced
+            assert not algorithm.parameterDefinition(prefix + category).flags() & Qgis.ProcessingParameterFlag.Advanced
             wrapper = wrappers[prefix + category]
             widget = wrapper.wrappedWidget() if hasattr(wrapper, 'wrappedWidget') else wrapper.widget
             assert widget.isVisible()
@@ -103,7 +109,7 @@ def test_network_from_lines_distance_uses_output_crs_units():
     tolerance = algorithm.parameterDefinition(algorithm.TOLERANCE)
 
     assert tolerance.parentParameterName() == algorithm.CRS
-    assert tolerance.defaultUnit() == QgsUnitTypes.DistanceMeters
+    assert tolerance.defaultUnit() == Qgis.DistanceUnit.Meters
     assert tolerance.minimum() == 0.001
     assert tolerance.maximum() == 1000.0
 
@@ -121,7 +127,7 @@ def test_split_lines_at_points_distance_uses_selected_crs_units():
 
     assert tolerance.description() == "Tolerance"
     assert tolerance.parentParameterName() == algorithm.CRS
-    assert tolerance.defaultUnit() == QgsUnitTypes.DistanceMeters
+    assert tolerance.defaultUnit() == Qgis.DistanceUnit.Meters
 
 
 def test_merge_networks_distance_uses_selected_crs_units():
@@ -136,7 +142,7 @@ def test_merge_networks_distance_uses_selected_crs_units():
     tolerance = algorithm.parameterDefinition(algorithm.TOLERANCE)
 
     assert tolerance.parentParameterName() == algorithm.CRS
-    assert tolerance.defaultUnit() == QgsUnitTypes.DistanceMeters
+    assert tolerance.defaultUnit() == Qgis.DistanceUnit.Meters
     assert tolerance.minimum() == 0.0
 
 @pytest.mark.parametrize(
@@ -256,7 +262,7 @@ def test_network_to_epanet_exposes_workflow_controls():
     ):
         assert (
             algorithm.parameterDefinition(name).flags()
-            & QgsProcessingParameterDefinition.FlagAdvanced
+            & Qgis.ProcessingParameterFlag.Advanced
         )
 
 
@@ -268,8 +274,8 @@ def test_network_to_epanet_workflow_enables_only_relevant_parameters():
         if algorithm.name() == "network_to_epanet"
     ).createInstance()
     algorithm.initAlgorithm()
-    dialog = AlgorithmDialog(algorithm)
-    wrappers = dialog.mainWidget().wrappers
+    dialog = processing_dialog(algorithm)
+    wrappers = {w.parameterDefinition().name(): w for w in dialog.mainWidget().wrappers()}
     scratch_names = (
         algorithm.EPANET_VERSION,
         algorithm.FLOW_UNITS,
@@ -297,11 +303,12 @@ def test_network_to_epanet_workflow_enables_only_relevant_parameters():
     assert is_enabled(algorithm.INPUT_EPANET)
     assert all(not is_enabled(name) for name in scratch_names)
 
-    wrappers[algorithm.WORKFLOW].setValue(algorithm.WORKFLOW_SCRATCH)
-    wrappers[algorithm.DEMAND_MODEL].setValue(1)
-    wrappers['QUALITY_ANALYSIS'].setValue(1)
-    from qgis.core import QgsProcessingContext
-    wrappers['DURATION'].setParameterValue('24:00', QgsProcessingContext())
+    dialog.setParameters({
+        algorithm.WORKFLOW: algorithm.WORKFLOW_SCRATCH,
+        algorithm.DEMAND_MODEL: 1,
+        'QUALITY_ANALYSIS': 1,
+        'DURATION': '24:00',
+    })
     QGIS_APP.processEvents()
 
     assert not is_enabled(algorithm.INPUT_EPANET)
@@ -316,7 +323,7 @@ def test_corrected_help_strings_are_exposed():
 
     assert "Output mode" in algorithms["network_to_epanet"].shortHelpString()
     assert "external <code" in algorithms["network_to_ppno"].shortHelpString()
-    assert ".cat</code>" in algorithms["network_to_ppno"].shortHelpString()
+    assert ".pnc</code>" in algorithms["network_to_ppno"].shortHelpString()
     assert "EPANET demand scenario file" in algorithms["network_to_epanet_demand_scenario"].shortHelpString()
     assert "<code style=\"color:#0057b8; font-weight:600;\">.scn</code>" in algorithms["network_to_epanet_pipe_propierties_scenario"].shortHelpString()
     assert "not generated" in algorithms["hydrant_pairs"].shortHelpString()

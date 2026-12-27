@@ -5,9 +5,8 @@ The English source strings and Spanish Qt catalog use the shared
 actions, `Importar`/`Exportar` for file transfers, `cota` for node elevation,
 and retain EPANET, PPNO, Pipe Sizer, XML and file extensions.
 
-For 1.6 use nudos de consumo (JUNCTIONS), embalses (RESERVOIRS), depósitos
-(TANKS), tuberías (PIPES), bombas (PUMPS) and válvulas (VALVES). Generic graph
-nodes/edges remain nodos/aristas; generic geometry links are elementos lineales.
+For 1.6 use nudos (JUNCTIONS), embalses (RESERVOIRS), depósitos
+(TANKS), tuberías (PIPES), bombas (PUMPS) and válvulas (VALVES). Use the same nudos/aristas terminology for generic graphs; generic geometry links are elementos lineales.
 Distinguish cota, altura piezométrica and presión. The option inventory in
 utils_epanet_options.py is included in catalog validation, despite dynamic labels.
 

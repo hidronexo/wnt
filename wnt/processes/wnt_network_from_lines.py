@@ -23,7 +23,9 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterString,
                        QgsProject)
 from .base import WntProcessingAlgorithm, require_projected_crs, set_output_layer_name
-from .widgets import LandXmlSurfaceWidgetWrapper
+from .category_sinks import create_sinks, style_category_output
+from ..utils.utils_epanet_model import LINK_SECTIONS, NODE_SECTIONS, PHYSICAL_SECTIONS
+from .widgets import ElevationSourceWidgetWrapper, LandXmlSurfaceWidgetWrapper
 from ..utils import utils_core as tools
 from ..utils import utils_graph as graph
 from ..utils.utils_tin import TIN
@@ -85,6 +87,8 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
     INPUT_LANDXML = 'INPUT_LANDXML'
     SURFACE_NAME = 'SURFACE_NAME'
     OUTPUT_NODES = 'OUTPUT_NODES'
+    OUTPUT_RESERVOIRS = 'OUTPUT_RESERVOIRS'
+    OUTPUT_TANKS = 'OUTPUT_TANKS'
     OUTPUT_LINES = 'OUTPUT_LINES'
 
 
@@ -237,15 +241,17 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
                 defaultValue=False
                 )
             )
-        self.addParameter(
-            QgsProcessingParameterEnum(
-                self.ELEVATION_SOURCE,
-                self.tr('Node elevation source'),
-                options=[self.tr(option) for option in ELEVATION_OPTIONS],
-                defaultValue=ELEVATION_NONE,
-                optional=False
-                )
-            )
+        elevation_parameter = QgsProcessingParameterEnum(
+            self.ELEVATION_SOURCE, self.tr('Node elevation source'),
+            options=[self.tr(option) for option in ELEVATION_OPTIONS],
+            defaultValue=ELEVATION_NONE,
+        )
+        elevation_parameter.setMetadata({
+            'widget_wrapper': {'class': ElevationSourceWidgetWrapper},
+            'line_source_parameter': self.INPUT,
+            'line_z_option': ELEVATION_LINE_Z,
+        })
+        self.addParameter(elevation_parameter)
         self.addParameter(
             QgsProcessingParameterRasterLayer(
                 self.INPUT_DEM,
@@ -263,14 +269,18 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             )
         surface_parameter = QgsProcessingParameterString(
             self.SURFACE_NAME,
-            self.tr('Surface name (if empty, first found)'),
+            self.tr('Surface name'),
             defaultValue='',
             multiLine=False,
             optional=True
             )
+        for name, mode in ((self.INPUT_DEM, ELEVATION_DEM), (self.INPUT_LANDXML, ELEVATION_LANDXML)):
+            self.parameterDefinition(name).setMetadata({'elevation_mode': mode})
         surface_parameter.setMetadata({
+            'elevation_mode': ELEVATION_LANDXML,
             'widget_wrapper': {'class': LandXmlSurfaceWidgetWrapper},
             'landxml_file_parameter': self.INPUT_LANDXML,
+            'surface_choice_only': True,
         })
         self.addParameter(
             surface_parameter
@@ -290,21 +300,28 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             )
         )
 
-        from .category_sinks import add_outputs
         for key in (self.OUTPUT_NODES, self.OUTPUT_LINES):
             parameter = self.parameterDefinition(key)
             parameter.setFlags(parameter.flags() | Qgis.ProcessingParameterFlag.Hidden | Qgis.ProcessingParameterFlag.Optional)
-        add_outputs(self, ('JUNCTIONS', 'PIPES', 'PUMPS', 'VALVES'))
+            parameter.setCreateByDefault(False)
+
+        for category in PHYSICAL_SECTIONS:
+            geometry = Qgis.ProcessingSourceType.VectorPoint if category in NODE_SECTIONS else Qgis.ProcessingSourceType.VectorLine
+            self.addParameter(QgsProcessingParameterFeatureSink(
+                'OUTPUT_' + category, self.tr(f"{category.title()} layer"), geometry, createByDefault=True,
+            ))
 
     def parameterAsSink(self, parameters, name, context, fields, geometry, crs, *args, **kwargs):
+        legacy_outputs = (self.OUTPUT_NODES, self.OUTPUT_LINES)
         if (self.parameterDefinition('OUTPUT_PIPES') is not None
-                and self.OUTPUT_NODES not in parameters and self.OUTPUT_LINES not in parameters
-                and name in (self.OUTPUT_NODES, self.OUTPUT_LINES)):
-            from .category_sinks import create_sinks
+                and not any(parameters.get(key) for key in legacy_outputs)
+                and name in legacy_outputs):
             point = name == self.OUTPUT_NODES
-            categories = ('JUNCTIONS',) if point else ('PIPES', 'PUMPS', 'VALVES')
-            sink, outputs = create_sinks(self, parameters, context, fields, geometry, crs,
-                                         point, categories, super().parameterAsSink)
+            categories = NODE_SECTIONS if point else LINK_SECTIONS
+            sink, outputs = create_sinks(
+                self, parameters, context, fields, geometry, crs, point, categories,
+                super().parameterAsSink, epanet_schema=True,
+            )
             self._category_outputs.update(outputs)
             return sink, next(iter(outputs.values()))
         return super().parameterAsSink(parameters, name, context, fields, geometry, crs, *args, **kwargs)
@@ -325,6 +342,20 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
                 'Link numbering increment must be an integer different from 0'
             )
 
+        mode = self.parameterAsEnum(parameters, self.ELEVATION_SOURCE, context)
+        if mode == ELEVATION_DEM and self.parameterAsRasterLayer(parameters, self.INPUT_DEM, context) is None:
+            return False, self.tr('Select a DEM raster layer.')
+        if mode == ELEVATION_LANDXML:
+            from ..utils.utils_tin import surface_names
+
+            path = self.parameterAsFile(parameters, self.INPUT_LANDXML, context)
+            name = self.parameterAsString(parameters, self.SURFACE_NAME, context)
+            try:
+                available = surface_names(path) if path else []
+            except (OSError, ValueError, SyntaxError):
+                available = []
+            if not name or name not in available:
+                return False, self.tr('Select a LandXML file and one of its TIN surfaces.')
         return super().checkParameterValues(parameters, context)
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -334,6 +365,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
         """
         # INPUT
         linelayer = self.parameterAsSource(parameters, self.INPUT, context)
+        group_name = f'Network_from_{layer_base_name(linelayer)}'
         output_crs = self.parameterAsCrs(parameters, self.CRS, context)
         tol = self.parameterAsDouble(parameters, self.TOLERANCE, context)
         nmask = self.parameterAsString(parameters, self.MASK_NODE, context)
@@ -461,7 +493,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             output_crs
             )
         if not self._category_outputs:
-            set_output_layer_name(context, node_id, f'{layer_base_name(linelayer)}_nodes')
+            set_output_layer_name(context, node_id, f'{layer_base_name(linelayer)}_nodes', group_name)
 
         # ADD NODE FEATURES (Bulk)
         node_features = []
@@ -519,7 +551,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             output_crs
             )
         if not self._category_outputs:
-            set_output_layer_name(context, link_id, f'{layer_base_name(linelayer)}_links')
+            set_output_layer_name(context, link_id, f'{layer_base_name(linelayer)}_links', group_name)
 
         # ADD LINK FEATURES (Bulk)
         link_features = []
@@ -558,7 +590,33 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
         if feedback.isCanceled():
             return {}
 
-        return self._category_outputs or {self.OUTPUT_NODES: node_id, self.OUTPUT_LINES: link_id}
+        if self._category_outputs:
+            del node_sink, link_sink
+            for key, destination in self._category_outputs.items():
+                category = key.removeprefix('OUTPUT_')
+                set_output_layer_name(context, destination, category, group_name)
+                style_category_output(context, destination, category)
+            return self._category_outputs
+
+        outputs = {self.OUTPUT_NODES: node_id, self.OUTPUT_LINES: link_id}
+        from .wnt_network_from_epanet import _fields
+        from ..utils.utils_epanet_model import LAYER_SCHEMAS
+
+        for category in ('RESERVOIRS', 'TANKS'):
+            key = 'OUTPUT_' + category
+            if self.parameterDefinition(key) is None:
+                continue
+            destinations = {**parameters}
+            destinations.setdefault(key, 'TEMPORARY_OUTPUT')
+            storage_fields = _fields(LAYER_SCHEMAS[category])
+            if add_node_degree:
+                storage_fields.append(QgsField("node_degree", QMetaType.Type.Int))
+            sink, destination = self.parameterAsSink(
+                destinations, key, context, storage_fields, Qgis.WkbType.Point, output_crs,
+            )
+            outputs[key] = destination
+            set_output_layer_name(context, destination, f'{layer_base_name(linelayer)}_{category.lower()}', group_name)
+        return outputs
 
     def _log_options(
             self,

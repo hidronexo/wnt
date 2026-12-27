@@ -41,12 +41,16 @@ def field_names(source):
         return names
 
 
-def set_output_layer_name(context, layer_id, name):
-    """Set the display name for a generated Processing output layer."""
+def set_output_layer_name(context, layer_id, name=None, group=None):
+    """Set the display name and project group for a Processing output layer."""
     if context is None or not layer_id:
         return
     try:
-        context.layerToLoadOnCompletionDetails(layer_id).name = name
+        details = context.layerToLoadOnCompletionDetails(layer_id)
+        if name is not None:
+            details.name = name
+        if group is not None:
+            details.groupName = group
     except AttributeError:
         pass
 
@@ -330,15 +334,30 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
         if rules:
             metadata['wnt_enabled_when'] = rules
         if parameter.type() == 'enum':
-            metadata['widget_wrapper'] = {'class': ConditionalEnumWidgetWrapper}
+            metadata.setdefault('widget_wrapper', {'class': ConditionalEnumWidgetWrapper})
         elif parameter.name() == 'INPUT_FIRE_SCENARIOS':
             metadata['widget_wrapper'] = {'class': ConditionalSourceWidgetWrapper}
-        elif self.name() in ('network_from_xml', 'network_from_landxml') and parameter.name() in ('NETWORK_NAMES', 'VERSION_ID'):
-            from .widgets import XmlChoiceWidgetWrapper
-            metadata['widget_wrapper'] = {'class': XmlChoiceWidgetWrapper}
-            metadata['landxml_file_parameter'] = 'INPUT'
         parameter.setMetadata(metadata)
         return super().addParameter(parameter, createOutput)
+
+    def createCustomParametersWidget(self, parent=None):
+        if not any(
+            parameter.metadata().get(key)
+            for parameter in self.parameterDefinitions()
+            for key in ('wnt_enabled_when', 'landxml_file_parameter', 'line_source_parameter',
+                        'epanet_scratch_only', 'epanet_existing_only')
+        ):
+            return None
+
+        try:
+            from processing.gui.algorithm_widget import AlgorithmWidget
+        except ImportError:
+            return None
+        from .widgets import configure_native_panel
+
+        widget = AlgorithmWidget(self.create(), parent=parent)
+        configure_native_panel(widget.mainWidget())
+        return widget
 
     def flags(self):
         """Run WNT algorithms on the main thread for safe layer/project edits."""

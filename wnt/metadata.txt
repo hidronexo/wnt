@@ -20,6 +20,18 @@ server=False
 about=A set of processes for modeling water networks. Starting from scratch or expanding an existing network, it is possible to import and export models, scenarios and other files for network analysis and optimization. Get Started: https://www.youtube.com/playlist?list=PLzE4DxrnNT-Fg0Ztku6jbIG8QEEOHqYEH
 changelog=
     2.0.0
+        Standardize Spanish network terminology and Processing labels.
+        Include node degree in the reservoir and tank schema when requested.
+        Count demand assignments and optionally update the input junction layer.
+        Create six styled EPANET categories directly from lines.
+        Limit nearest demand assignments and distribute demand across the selected junctions.
+        Group network layers and create empty EPANET reservoir and tank layers.
+        Assign demand from points, lines and polygons; update it from edited connections.
+        Validate the selected terrain inputs before creating a network.
+        Group created and imported networks and provide file-based network and surface selectors.
+        Filter demand fields and preserve decimal EPANET settings in the export form.
+        Export current Pipe Sizer and PPNO project and catalog formats.
+        Report Windows toolkit DLL architecture mismatches.
         Support QGIS 4 (Qt6): use scoped Qt and QGIS enums and declare supportsQt6.
         Require QGIS 4; QGIS 3 users stay on the WNT 1.6 line.
     1.6.0
