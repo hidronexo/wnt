@@ -216,6 +216,15 @@ class EpanetToolkit:
         try:
             library = _load_library(path)
         except OSError as exc:
+            if getattr(exc, 'winerror', None) == 193:
+                architecture = platform.machine()
+                bits = ctypes.sizeof(ctypes.c_void_p) * 8
+                raise EpanetConfigurationError(
+                    f"Windows could not load {path.name}. Select an EPANET toolkit DLL "
+                    f"built for the same architecture as QGIS ({architecture}, {bits}-bit). "
+                    f"The DLL from a 32-bit EPANET installation requires 32-bit QGIS. "
+                    f"Windows error: {exc}"
+                ) from exc
             raise EpanetConfigurationError(str(exc)) from exc
         return cls(library, path)
 

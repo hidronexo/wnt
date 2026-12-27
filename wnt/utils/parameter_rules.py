@@ -62,6 +62,8 @@ def parameter_rules(algorithm, name, metadata):
             rules.append(('RESULT_TYPE', (0, 2)))
         if name in ('OUTPUT_NODE_QUALITY', 'OUTPUT_LINK_QUALITY'):
             rules.append(('RESULT_TYPE', (1, 2)))
+    if (algorithm, name) in (('assign_demand', 'OUTPUT_NODES'), ('update_assignment', 'OUTPUT_TARGETS')):
+        rules.append(('OUTPUT_MODE', (0,)))
     if algorithm == 'network_to_pipesizing' and name in ('FIELD_FIRE_FLOW', 'FIRE_FLOW', 'FIRE_FLOW_2'):
         rules.append(('INPUT_FIRE_SCENARIOS', 'present'))
     if algorithm == 'network_to_pipesizing' and name in ('INPUT_FIRE_SCENARIOS', 'FIELD_FIRE_FLOW', 'FIRE_FLOW', 'FIRE_FLOW_2', 'FIRE_FACTOR', 'FIELD_PRESSURE_FIRE'):

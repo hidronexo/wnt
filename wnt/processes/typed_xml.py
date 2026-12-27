@@ -61,7 +61,7 @@ def to_network(sources):
     return network, crs
 
 
-def import_network(algorithm, network, parameters, context, feedback, first=True):
+def import_network(algorithm, network, parameters, context, feedback, first=True, group=None):
     from .wnt_network_from_epanet import _fields, _attributes, _node_values, _link_values
     from .wnt_network_from_xml import output_crs, add_memory_layer
     crs = output_crs(network)
@@ -88,14 +88,14 @@ def import_network(algorithm, network, parameters, context, feedback, first=True
         fields = _fields(LAYER_SCHEMAS[category])
         name = str(network.xml_network_id) + '_' + category.lower()
         if not first:
-            add_memory_layer(name, 'Point' if category in NODE_SECTIONS else 'LineString', fields, crs, features[category], context)
+            add_memory_layer(name, 'Point' if category in NODE_SECTIONS else 'LineString', fields, crs, features[category], context, group)
             continue
         key = 'OUTPUT_' + category
         destination = dict(parameters)
         destination.setdefault(key, 'TEMPORARY_OUTPUT')
         geometry = QgsWkbTypes.Point if category in NODE_SECTIONS else QgsWkbTypes.LineString
         sink, result[key] = algorithm.parameterAsSink(destination, key, context, fields, geometry, crs)
-        set_output_layer_name(context, result[key], name)
+        set_output_layer_name(context, result[key], name, group)
         for feature in features[category]:
             if not sink.addFeature(feature):
                 raise QgsProcessingException('Could not write ' + category)

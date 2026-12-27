@@ -67,7 +67,7 @@ def verify(archive):
                     raise RuntimeError('Hidden main layer selector: ' + key)
             main = [p.name() for p in algorithm.parameterDefinitions()
                     if not p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
-            if main != list(algorithm.INPUTS.values()) + ['WORKFLOW', 'INPUT_EPANET', 'OUTPUT']:
+            if main != list(algorithm.INPUTS.values()) + ['WORKFLOW', 'INPUT_EPANET', 'HEADLOSS', 'DURATION', 'OUTPUT']:
                 raise RuntimeError('Incorrect main parameter order')
             advanced = [p.name() for p in algorithm.parameterDefinitions()
                         if p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
@@ -83,11 +83,14 @@ def verify(archive):
                 raise RuntimeError('Incorrect translated option families: ' + str(families))
             for key in ('ENERGY_PRICE', 'ENERGY_PATTERN', 'PUMP_EFFICIENCY', 'DEMAND_CHARGE', 'QUALITY_ANALYSIS',
                         'MASS_UNITS', 'TRACE_NODE', 'BULK_ORDER', 'WALL_ORDER', 'TANK_ORDER', 'GLOBAL_BULK',
-                        'GLOBAL_WALL', 'LIMITING_CONCENTRATION', 'WALL_CORRELATION', 'DURATION', 'REPORT_STATUS',
+                        'GLOBAL_WALL', 'LIMITING_CONCENTRATION', 'WALL_CORRELATION', 'REPORT_STATUS',
                         'HYDRAULICS_MODE', 'HYDRAULICS_FILE', 'UNBALANCED_TRIALS', 'REPORT_NODE_IDS', 'REPORT_FIELDS'):
                 if key not in wrappers or not algorithm.parameterDefinition(key).flags() & QgsProcessingParameterDefinition.FlagAdvanced:
                     raise RuntimeError('Missing advanced option: ' + key)
             wrappers['WORKFLOW'].setValue(1)
+            parameters = dialog.createProcessingParameters()
+            if parameters.get('ACCURACY') != 0.001:
+                raise RuntimeError('Export dialog rounded the default hydraulic accuracy')
             first_wrapper = wrappers[advanced[0]]
             first_widget = getattr(first_wrapper, 'widget', None) or first_wrapper.wrappedWidget()
             if not first_widget.isVisible():

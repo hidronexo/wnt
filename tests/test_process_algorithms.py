@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 pytest.importorskip("qgis")
-from qgis.core import (QgsGeometry, QgsLineString, QgsMultiLineString, QgsPoint,
+from qgis.core import (QgsGeometry, QgsLineString, QgsMapLayerStore, QgsMultiLineString, QgsPoint,
                        QgsPointXY, QgsProcessingException)
 
 from wnt.processes import messages
@@ -65,6 +65,12 @@ class FakeCrs:
 
 
 class FakeFields(list):
+    def indexFromName(self, name):
+        return self.lookupField(name)
+
+    def at(self, index):
+        return self[index]
+
     def lookupField(self, name):
         for index, field in enumerate(self):
             if getattr(field, "name", lambda: None)() == name:
@@ -76,6 +82,9 @@ class FakeFields(list):
 
 
 class FakeNamedField:
+    def isNumeric(self):
+        return True
+
     def __init__(self, name):
         self._name = name.name() if hasattr(name, "name") else name
 
@@ -108,6 +117,7 @@ class FakeFeature:
 
     def setAttributes(self, attrs):
         self._attributes = list(attrs)
+        self._attrs.update(zip(self._attrs, attrs))
 
     def geometry(self):
         return self._geometry
@@ -178,6 +188,10 @@ class FakeLayerDetails:
 class FakeProcessingContext:
     def __init__(self):
         self.layer_details = {}
+        self.layer_store = QgsMapLayerStore()
+
+    def temporaryLayerStore(self):
+        return self.layer_store
 
     def layerToLoadOnCompletionDetails(self, layer_id):
         return self.layer_details.setdefault(layer_id, FakeLayerDetails())
@@ -397,7 +411,10 @@ class FakeRasterWithProvider(FakeRaster):
 
 
 class FakeSpatialIndex:
-    def __init__(self, features):
+    class Flag:
+        FlagStoreFeatureGeometries = 1
+
+    def __init__(self, features, **kwargs):
         self._features = list(features)
 
     def nearestNeighbor(self, point, count):
@@ -934,7 +951,7 @@ def test_network_from_xml_loads_selected_xml_version(monkeypatch, tmp_path):
     )
     context = FakeProcessingContext()
 
-    result = algorithm.processAlgorithm({}, context, FakeFeedback())
+    result = algorithm.processAlgorithm({algorithm.VERSION_ID: "v1"}, context, FakeFeedback())
 
     assert result == {
         algorithm.OUTPUT_NODES: f"{algorithm.OUTPUT_NODES}_id",
@@ -1136,7 +1153,7 @@ def test_network_from_xml_imports_landxml_features(monkeypatch, tmp_path):
     extra_layers = {}
     monkeypatch.setattr(
         "wnt.processes.wnt_network_from_xml.add_memory_layer",
-        lambda name, geometry, fields, crs, features, context=None: extra_layers.setdefault(
+        lambda name, geometry, fields, crs, features, context=None, group=None: extra_layers.setdefault(
             name, [geometry, fields, features]
         ),
     )
@@ -1293,8 +1310,8 @@ def test_assign_demand_accumulates_nearest_target(monkeypatch):
         feature.attributes_value for feature in sinks[algorithm.OUTPUT_ASSIGNMENTS].features
     ]
     node_attrs = [feature.attributes_value for feature in sinks[algorithm.OUTPUT_NODES].features]
-    assert assignment_attrs == [["S1", "T1", 1.0, 2.0], ["S2", "T2", 3.0, 4.0]]
-    assert node_attrs == [["T1", 1.0, 2.0], ["T2", 3.0, 4.0]]
+    assert assignment_attrs == [["S1", "T1", 1.0, 2.0, 1], ["S2", "T2", 3.0, 4.0, 1]]
+    assert node_attrs == [["T1", 1.0, 2.0, 1], ["T2", 3.0, 4.0, 1]]
     assert algorithm.processAlgorithm({}, None, FakeFeedback(canceled=True)) == {}
 
     bad_targets = FakeSource([], crs=FakeCrs("EPSG:4326"))
@@ -1365,6 +1382,7 @@ def test_assign_demand_rejects_geographic_crs_and_duplicate_target_ids(monkeypat
 
 def test_update_assignment_updates_moved_target_and_errors(monkeypatch):
     algorithm = UpdateAssignmentAlgorithm()
+    monkeypatch.setattr("wnt.processes.wnt_update_assignment.QgsFields", FakeFields)
     fields = FakeFields([FakeNamedField("source"), FakeNamedField("target"), FakeNamedField("base")])
     sources = FakeSource(
         [FakeFeature({"id": "S1", "base": 5.0}, FakeGeometry(0, 0))],
@@ -1433,6 +1451,7 @@ def test_update_assignment_updates_moved_target_and_errors(monkeypatch):
 
 def test_update_assignment_treats_null_demand_as_zero(monkeypatch):
     algorithm = UpdateAssignmentAlgorithm()
+    monkeypatch.setattr("wnt.processes.wnt_update_assignment.QgsFields", FakeFields)
     fields = fake_fields("source", "target", "base")
     sources = FakeSource(
         [FakeFeature({"id": "S1", "base": None}, FakeGeometry(0, 0))],
@@ -1466,6 +1485,7 @@ def test_update_assignment_treats_null_demand_as_zero(monkeypatch):
 
 def test_update_assignment_validates_schema_and_geometry(monkeypatch):
     algorithm = UpdateAssignmentAlgorithm()
+    monkeypatch.setattr("wnt.processes.wnt_update_assignment.QgsFields", FakeFields)
     sources = FakeSource(
         [FakeFeature({"id": "S1", "base": 1.0}, FakeGeometry(0, 0))],
         fields=FakeFields([FakeNamedField("id"), FakeNamedField("base")]),

@@ -74,7 +74,8 @@ def test_builder_categorizes_cv_pump_and_valve_without_generic_outputs():
     parameters = {algorithm.INPUT: source, algorithm.CRS: 'EPSG:25830',
                   algorithm.LINK_TYPE_FIELD: 'type'}
     result = algorithm.processAlgorithm(parameters, context, QgsProcessingFeedback())
-    assert set(result) == {'OUTPUT_JUNCTIONS', 'OUTPUT_PIPES', 'OUTPUT_PUMPS', 'OUTPUT_VALVES'}
+    assert set(result) == {'OUTPUT_JUNCTIONS', 'OUTPUT_RESERVOIRS', 'OUTPUT_TANKS',
+                           'OUTPUT_PIPES', 'OUTPUT_PUMPS', 'OUTPUT_VALVES'}
     pipe = next(context.getMapLayer(result['OUTPUT_PIPES']).getFeatures())
     assert pipe['type'] == 'PIPE'
     assert pipe['status'] == 'CV'

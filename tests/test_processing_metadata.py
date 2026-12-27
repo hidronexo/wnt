@@ -26,7 +26,7 @@ def test_inp_dialog_layer_and_advanced_order():
     exporter.initAlgorithm()
     parameters = exporter.parameterDefinitions()
     main = [p.name() for p in parameters if not p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
-    assert main == ['INPUT_' + name for name in categories] + ['WORKFLOW', 'INPUT_EPANET', 'OUTPUT']
+    assert main == ['INPUT_' + name for name in categories] + ['WORKFLOW', 'INPUT_EPANET', 'HEADLOSS', 'DURATION', 'OUTPUT']
     advanced = [p for p in parameters if p.flags() & QgsProcessingParameterDefinition.FlagAdvanced]
     assert [p.name() for p in advanced] == [name for _, names in exporter.OPTION_GROUPS for name in names]
     families = [p.description().split(' — ')[0] for p in advanced if ' — ' in p.description()]
@@ -316,7 +316,7 @@ def test_corrected_help_strings_are_exposed():
 
     assert "Output mode" in algorithms["network_to_epanet"].shortHelpString()
     assert "external <code" in algorithms["network_to_ppno"].shortHelpString()
-    assert ".cat</code>" in algorithms["network_to_ppno"].shortHelpString()
+    assert ".pnc</code>" in algorithms["network_to_ppno"].shortHelpString()
     assert "EPANET demand scenario file" in algorithms["network_to_epanet_demand_scenario"].shortHelpString()
     assert "<code style=\"color:#0057b8; font-weight:600;\">.scn</code>" in algorithms["network_to_epanet_pipe_propierties_scenario"].shortHelpString()
     assert "not generated" in algorithms["hydrant_pairs"].shortHelpString()

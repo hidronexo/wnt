@@ -17,7 +17,7 @@ from ..utils.export_files import catalog_groups, publish_files, ModelReferences,
 
 
 class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
-    """Build a Pipe Sizer data file (.pro) from node and link data."""
+    """Build a Pipe Sizer data file (.psz) from node and link data."""
 
     INPUT_JUNCTIONS = 'INPUT_JUNCTIONS'
     INPUT_NODES = INPUT_JUNCTIONS
@@ -88,7 +88,7 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
         return 'network_to_pipesizing'
 
     def displayName(self):
-        return self.tr('Network to Pipe Sizer data file (.pro)')
+        return self.tr('Network to Pipe Sizer data file (.psz)')
 
     def group(self):
         return self.tr('Export')
@@ -97,21 +97,17 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
         return 'export'
 
     def shortHelpString(self):
-        return self.tr('''<p>Creates a Pipe Sizer <code>.pro</code> data file.</p>
+        return self.tr('''<p>Creates a Pipe Sizer <code>.psz</code> data file.</p>
 <ul>
 <li>The required peak-flow and fire-flow pressures must be stored in node layer fields.</li>
 <li>The pipe series name must be stored in a link layer field.</li>
 <li>Optional hydrant pair/fire scenario lines can be written from a hydrant pairs layer.</li>
-<li>The EPANET <code>.inp</code> file path is written relative to the <code>.pro</code> file.</li>
+<li>The EPANET <code>.inp</code> file path is written relative to the <code>.psz</code> file.</li>
 <li>The pipe catalog is selected directly as an external <code>.psr</code> file.</li>
 </ul>
         ''')
 
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterBoolean(
-            self.RESET_INITIAL, self.tr('Reset initial pipe diameters'), defaultValue=False))
-        self.addParameter(QgsProcessingParameterNumber(
-            self.FIRE_FLOW_2, self.tr('Fire flow for type 2'), defaultValue=0.0, minValue=0.0))
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
@@ -205,6 +201,11 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
                 minValue=0.0
                 )
             )
+        self.addParameter(QgsProcessingParameterNumber(
+            self.FIRE_FLOW_2, self.tr('Fire flow for type 2'), type=QgsProcessingParameterNumber.Double,
+            defaultValue=0.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterBoolean(
+            self.RESET_INITIAL, self.tr('Reset initial pipe diameters'), defaultValue=False))
         self.addParameter(
             QgsProcessingParameterFile(
                 self.INPUT_EPANET,
@@ -216,14 +217,14 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterFile(
                 self.INPUT_CATALOG,
                 self.tr('Pipe Sizer pipe catalog file'),
-                extension='psr'
+                extension='psc'
                 )
             )
         self.addParameter(
             QgsProcessingParameterFileDestination(
                 self.OUTPUT,
                 self.tr('Output pipesizing file'),
-                fileFilter='*.pro'
+                fileFilter='*.psz'
                 )
             )
 
@@ -340,7 +341,8 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
                     flow_name,
                 ))
 
-        catalog_file = Path(output_file).with_suffix('.psr')
+        legacy = Path(output_file).suffix.lower() == '.pro'
+        catalog_file = Path(output_file).with_suffix('.psr' if legacy else '.psc')
         if catalog_file.exists():
             warning(feedback, f"Existing pipe catalog will be overwritten: {catalog_file}")
         lines = [
@@ -352,6 +354,8 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
             'peak_factor {}'.format(peak_factor),
             'fire_factor {}'.format(fire_factor),
         ]
+        if not legacy:
+            lines[2:2] = ['[PROJECT]', 'application = pipe_sizer', 'name = ' + Path(output_file).stem, '']
         for flow_name in sorted(flow_names):
             value = fire_flow_2 if flow_name == 'fire_flow_2' else fire_flow_value
             if not math.isfinite(value) or value <= 0:
@@ -369,8 +373,10 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
         try:
             if feedback.isCanceled():
                 return {}
-            publish_files({output_file: ('\n'.join(lines) + '\n').encode('utf-8'), catalog_file: catalog_bytes},
-                          inputs=(epanet_file, catalog_input_file))
+            files = {output_file: ('\n'.join(lines) + '\n').encode('utf-8')}
+            if legacy or catalog_file.resolve() != catalog_source.resolve():
+                files[catalog_file] = catalog_bytes
+            publish_files(files, inputs=(epanet_file, catalog_input_file))
         except OSError as exc:
             error(feedback, str(exc))
 

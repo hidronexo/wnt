@@ -1,7 +1,8 @@
 """Connect source and target features by distance."""
 
 from qgis.PyQt.QtCore import QVariant
-from qgis.core import (QgsFeature,
+from qgis.core import (QgsProcessingAlgorithm,
+                       QgsFeature,
                        QgsField,
                        QgsFields,
                        QgsProcessing,
@@ -29,6 +30,9 @@ class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
     MAX_DISTANCE = 'MAX_DISTANCE'
 
 
+
+    def flags(self):
+        return super().flags() | QgsProcessingAlgorithm.FlagHideFromToolbox
 
     def createInstance(self):
         """

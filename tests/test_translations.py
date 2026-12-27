@@ -174,8 +174,8 @@ def test_processing_toolbox_entries_use_spanish_catalog():
             'Exportar red a grafo',
         ),
         'processes/wnt_network_to_ppno.py': (
-            'Network to pressure pipe optimization data file (.ext)',
-            'Exportar red a PPNO (.ext)',
+            'Network to pressure pipe optimization data file (.pno)',
+            'Exportar red a PPNO (.pno)',
         ),
         'processes/wnt_pipe_properties_to_epanet_scenario.py': (
             'Pipe properties to EPANET scenario file (.scn)',
@@ -183,7 +183,7 @@ def test_processing_toolbox_entries_use_spanish_catalog():
         ),
         'processes/wnt_update_assignment.py': (
             'Update assignment',
-            'Actualizar asignaci\u00f3n',
+            'Recomponer demanda',
         ),
         'processes/wnt_validate.py': ('Validate', 'Validar'),
         'processes/wnt_network_to_epanet.py': (
@@ -191,13 +191,13 @@ def test_processing_toolbox_entries_use_spanish_catalog():
             'Exportar modelo EPANET a archivo INP',
         ),
         'processes/wnt_network_to_pipesizing.py': (
-            'Network to Pipe Sizer data file (.pro)',
-            'Exportar red a archivo de Pipe Sizer (.pro)',
+            'Network to Pipe Sizer data file (.psz)',
+            'Exportar red a archivo de Pipe Sizer (.psz)',
         ),
         'processes/wnt_network_to_xml.py': ('Network to XML', 'Exportar red a XML'),
         'processes/wnt_hydrant_pairs.py': ('Hydrant pairs', 'Pares de hidrantes'),
         'processes/wnt_classify.py': ('Classify', 'Clasificar'),
-        'processes/wnt_node_degrees.py': ('Node degrees', 'Calcular grados de los nodos'),
+        'processes/wnt_node_degrees.py': ('Node degrees', 'Calcular grados de los nudos'),
         'processes/wnt_network_from_xml.py': ('Network from XML', 'Importar red desde XML'),
         'processes/wnt_results_from_epanet.py': (
             'Results from EPANET',
@@ -206,11 +206,11 @@ def test_processing_toolbox_entries_use_spanish_catalog():
         'processes/wnt_merge_networks.py': ('Merge networks', 'Fusionar redes'),
         'processes/wnt_elevation_from_tin.py': (
             'Node elevation from TIN (LandXML)',
-            'Asignar cotas a nodos desde TIN (LandXML)',
+            'Asignar cotas a nudos desde TIN (LandXML)',
         ),
         'processes/wnt_elevation_from_raster.py': (
             'Node elevation from DEM',
-            'Asignar cotas a nodos desde MDE',
+            'Asignar cotas a nudos desde MDE',
         ),
         'processes/wnt_split_lines_at_points.py': (
             'Split lines at points',
@@ -255,7 +255,7 @@ def test_processing_toolbox_entries_use_spanish_catalog():
     )
     translated_help = translator.translate('WaterNetworkTools', help_source)
 
-    assert translated_help.startswith('<p>Importa capas de nodos y links')
+    assert translated_help.startswith('<p>Importa capas de nudos y enlaces')
     assert 'Imports network node and link layers from XML' not in translated_help
 
 
@@ -293,8 +293,8 @@ def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
             'Exportar red a grafo',
         ),
         'processes/wnt_network_to_ppno.py': (
-            'Network to pressure pipe optimization data file (.ext)',
-            'Exportar red a PPNO (.ext)',
+            'Network to pressure pipe optimization data file (.pno)',
+            'Exportar red a PPNO (.pno)',
         ),
         'processes/wnt_pipe_properties_to_epanet_scenario.py': (
             'Pipe properties to EPANET scenario file (.scn)',
@@ -302,7 +302,7 @@ def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
         ),
         'processes/wnt_update_assignment.py': (
             'Update assignment',
-            'Actualizar asignación',
+            'Recomponer demanda',
         ),
         'processes/wnt_validate.py': ('Validate', 'Validar'),
         'processes/wnt_network_to_epanet.py': (
@@ -310,13 +310,13 @@ def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
             'Exportar modelo EPANET a archivo INP',
         ),
         'processes/wnt_network_to_pipesizing.py': (
-            'Network to Pipe Sizer data file (.pro)',
-            'Exportar red a archivo de Pipe Sizer (.pro)',
+            'Network to Pipe Sizer data file (.psz)',
+            'Exportar red a archivo de Pipe Sizer (.psz)',
         ),
         'processes/wnt_network_to_xml.py': ('Network to XML', 'Exportar red a XML'),
         'processes/wnt_hydrant_pairs.py': ('Hydrant pairs', 'Pares de hidrantes'),
         'processes/wnt_classify.py': ('Classify', 'Clasificar'),
-        'processes/wnt_node_degrees.py': ('Node degrees', 'Calcular grados de los nodos'),
+        'processes/wnt_node_degrees.py': ('Node degrees', 'Calcular grados de los nudos'),
         'processes/wnt_network_from_xml.py': ('Network from XML', 'Importar red desde XML'),
         'processes/wnt_results_from_epanet.py': (
             'Results from EPANET',
@@ -325,11 +325,11 @@ def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
         'processes/wnt_merge_networks.py': ('Merge networks', 'Fusionar redes'),
         'processes/wnt_elevation_from_tin.py': (
             'Node elevation from TIN (LandXML)',
-            'Asignar cotas a nodos desde TIN (LandXML)',
+            'Asignar cotas a nudos desde TIN (LandXML)',
         ),
         'processes/wnt_elevation_from_raster.py': (
             'Node elevation from DEM',
-            'Asignar cotas a nodos desde MDE',
+            'Asignar cotas a nudos desde MDE',
         ),
         'processes/wnt_split_lines_at_points.py': (
             'Split lines at points',

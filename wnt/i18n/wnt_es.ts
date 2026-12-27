@@ -16,12 +16,12 @@
         </source>
             <translation>&lt;p&gt;Analiza el grafo de la red e informa de problemas topológicos.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Nodos huérfanos.&lt;/li&gt;
-&lt;li&gt;Nodos duplicados.&lt;/li&gt;
+&lt;li&gt;Nudos huérfanos.&lt;/li&gt;
+&lt;li&gt;Nudos duplicados.&lt;/li&gt;
 &lt;li&gt;Links con extremos no definidos.&lt;/li&gt;
 &lt;li&gt;Links duplicados.&lt;/li&gt;
-&lt;li&gt;Bucles, donde el nodo inicial y final es el mismo.&lt;/li&gt;
-&lt;li&gt;Puede crear nuevas capas de salida o actualizar las capas de nodos y links de entrada.&lt;/li&gt;
+&lt;li&gt;Bucles, donde el nudo inicial y final es el mismo.&lt;/li&gt;
+&lt;li&gt;Puede crear nuevas capas de salida o actualizar las capas de nudos y links de entrada.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Los problemas detectados se escriben en el campo &lt;code&gt;problems&lt;/code&gt;.&lt;/p&gt;</translation>
         </message>
@@ -35,13 +35,13 @@
 &lt;/ul&gt;
 &lt;p&gt;Use &lt;b&gt;Update assignment&lt;/b&gt; after editing assignment lines.&lt;/p&gt;
         </source>
-            <translation>&lt;p&gt;Asigna demandas desde una &lt;b&gt;capa de origen&lt;/b&gt; a una &lt;b&gt;capa de nodos de destino&lt;/b&gt; usando la entidad de destino más cercana.&lt;/p&gt;
+            <translation>&lt;p&gt;Asigna demandas desde una &lt;b&gt;capa de origen&lt;/b&gt; a una &lt;b&gt;capa de nudos de destino&lt;/b&gt; usando la entidad de destino más cercana.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Ambas capas de entrada deben contener un campo &lt;code&gt;id&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Los campos de demanda seleccionados de la capa de origen se copian y acumulan en la capa de destino.&lt;/li&gt;
 &lt;li&gt;La capa de asignaciones de salida almacena las líneas de conexión entre las entidades de origen y destino.&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;Usa &lt;b&gt;Update assignment&lt;/b&gt; después de editar las líneas de asignación.&lt;/p&gt;</translation>
+&lt;p&gt;Usa &lt;b&gt;Recomponer demanda&lt;/b&gt; después de editar las líneas de asignación.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>&lt;p&gt;Builds EPANET-style network node and link layers from input line features.&lt;/p&gt;
@@ -58,15 +58,15 @@
 &lt;/ul&gt;
 &lt;p&gt;Looped lines are rejected.&lt;/p&gt;
         </source>
-            <translation>&lt;p&gt;Construye las dos capas: nodos y links de una red con estructura EPANET a partir de las líneas de entrada.&lt;/p&gt;
+            <translation>&lt;p&gt;Construye las dos capas: nudos y links de una red con estructura EPANET a partir de las líneas de entrada.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Las geometrías de salida se crean en el sistema de referencia de coordenadas seleccionado.&lt;/li&gt;
-&lt;li&gt;Los extremos de líneas separados por una distancia menor que la tolerancia se fusionan en un único nodo.&lt;/li&gt;
-&lt;li&gt;La capa de nodos contiene &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt; y &lt;code&gt;elevation&lt;/code&gt;; el tipo de nodo por defecto es &lt;code&gt;JUNCTION&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Los extremos de líneas separados por una distancia menor que la tolerancia se fusionan en un único nudo.&lt;/li&gt;
+&lt;li&gt;La capa de nudos contiene &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt; y &lt;code&gt;elevation&lt;/code&gt;; el tipo de nudo por defecto es &lt;code&gt;JUNCTION&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;La capa de links contiene &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;start&lt;/code&gt;, &lt;code&gt;end&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt; y &lt;code&gt;length&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Cuando se selecciona un campo de tipo de link, se asigna a los links un tipo: &lt;code&gt;PIPE&lt;/code&gt;, &lt;code&gt;CV&lt;/code&gt;, &lt;code&gt;PUMP&lt;/code&gt;, &lt;code&gt;PRV&lt;/code&gt;, &lt;code&gt;PSV&lt;/code&gt;, &lt;code&gt;PBV&lt;/code&gt;, &lt;code&gt;FCV&lt;/code&gt;, &lt;code&gt;TCV&lt;/code&gt;, &lt;code&gt;GVP&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;Con los campos opcionales se pueden añadir el grado de nodo y la topología de los links.&lt;/li&gt;
-&lt;li&gt;Las elevaciones de nodos pueden dejarse a cero, copiarse desde los valores de elevación de los extremos de la capa de entrada, muestrearse desde un ráster DEM o interpolarse desde una superficie TIN LandXML.&lt;/li&gt;
+&lt;li&gt;Con los campos opcionales se pueden añadir el grado de nudo y la topología de los links.&lt;/li&gt;
+&lt;li&gt;Las elevaciones de nudos pueden dejarse a cero, copiarse desde los valores de elevación de los extremos de la capa de entrada, muestrearse desde un ráster DEM o interpolarse desde una superficie TIN LandXML.&lt;/li&gt;
 &lt;li&gt;Los campos de la capa de entrada se conservan en la capa de links de salida.&lt;/li&gt;
 &lt;li&gt;Las geometrías multiparte se separan en links de salida individuales.&lt;/li&gt;
 &lt;/ul&gt;
@@ -83,13 +83,13 @@
 &lt;/ul&gt;
 &lt;p&gt;Results are written to the &lt;code&gt;degree&lt;/code&gt; field.&lt;/p&gt;
         </source>
-            <translation>&lt;p&gt;Calcula el grado de cada nodo de la red.&lt;/p&gt;
+            <translation>&lt;p&gt;Calcula el grado de cada nudo de la red.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;El grado es el número de links conectados a un nodo.&lt;/li&gt;
-&lt;li&gt;Los nodos huérfanos tienen grado &lt;code&gt;0&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;Los nodos hoja tienen grado &lt;code&gt;1&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;Los nodos de continuidad tienen grado &lt;code&gt;2&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nodos de entrada.&lt;/li&gt;
+&lt;li&gt;El grado es el número de links conectados a un nudo.&lt;/li&gt;
+&lt;li&gt;Los nudos huérfanos tienen grado &lt;code&gt;0&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Los nudos hoja tienen grado &lt;code&gt;1&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Los nudos de continuidad tienen grado &lt;code&gt;2&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nudos de entrada.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Los resultados se escriben en el campo &lt;code&gt;degree&lt;/code&gt;.&lt;/p&gt;</translation>
         </message>
@@ -155,7 +155,7 @@
         </source>
             <translation>&lt;p&gt;Crea un archivo de datos PPNO &lt;code&gt;.ext&lt;/code&gt; para dimensionar tuberías.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;La presión requerida debe estar almacenada en un campo de la capa de nodos.&lt;/li&gt;
+&lt;li&gt;La presión requerida debe estar almacenada en un campo de la capa de nudos.&lt;/li&gt;
 &lt;li&gt;El grupo de tuberías debe estar almacenado en un campo de la capa de links.&lt;/li&gt;
 &lt;li&gt;El archivo EPANET &lt;code&gt;.inp&lt;/code&gt; debe contener el modelo que se va a optimizar.&lt;/li&gt;
 &lt;li&gt;El catálogo de tuberías se selecciona directamente como archivo externo &lt;code&gt;.cat&lt;/code&gt;.&lt;/li&gt;
@@ -174,7 +174,7 @@
         </source>
             <translation>&lt;p&gt;Crea un archivo de datos Pipe Sizer &lt;code&gt;.pro&lt;/code&gt;.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Las presiones requeridas para caudal punta e incendio deben estar almacenadas en campos de la capa de nodos.&lt;/li&gt;
+&lt;li&gt;Las presiones requeridas para caudal punta e incendio deben estar almacenadas en campos de la capa de nudos.&lt;/li&gt;
 &lt;li&gt;El nombre de la serie de tuberías debe estar almacenado en un campo de la capa de links.&lt;/li&gt;
 &lt;li&gt;Opcionalmente se pueden escribir pares de hidrantes/escenarios de incendio desde una capa de pares de hidrantes.&lt;/li&gt;
 &lt;li&gt;La ruta del archivo EPANET &lt;code&gt;.inp&lt;/code&gt; se escribe relativa al archivo &lt;code&gt;.pro&lt;/code&gt;.&lt;/li&gt;
@@ -193,7 +193,7 @@
         </source>
             <translation>&lt;p&gt;Crea un archivo de datos Pipe Sizer &lt;code&gt;.pro&lt;/code&gt;.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;La presión requerida debe estar almacenada en un campo de la capa de nodos.&lt;/li&gt;
+&lt;li&gt;La presión requerida debe estar almacenada en un campo de la capa de nudos.&lt;/li&gt;
 &lt;li&gt;El nombre de la serie de tuberías debe estar almacenado en un campo de la capa de links.&lt;/li&gt;
 &lt;li&gt;La ruta del archivo EPANET &lt;code&gt;.inp&lt;/code&gt; se escribe relativa al archivo &lt;code&gt;.pro&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;El catálogo de tuberías se selecciona directamente como archivo externo &lt;code&gt;.psr&lt;/code&gt;.&lt;/li&gt;
@@ -211,11 +211,11 @@
 &lt;li&gt;Pipe diameter and roughness are not exported; add them using scenario files.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nodos y links de red.&lt;/p&gt;
+            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nudos y links de red.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;El modo de salida “Add links and nodes to existing EPANET model” añade las capas de nodos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; se ignoran la versión de EPANET y las unidades de caudal.&lt;/li&gt;
+&lt;li&gt;El modo de salida “Add links and nodes to existing EPANET model” añade las capas de nudos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; se ignoran la versión de EPANET y las unidades de caudal.&lt;/li&gt;
 &lt;li&gt;El modo de salida “Create EPANET model from scratch” crea un modelo EPANET nuevo desde una plantilla interna mínima; selecciona la versión de EPANET y las unidades de caudal.&lt;/li&gt;
-&lt;li&gt;Añade nodos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Añade nudos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Añade links a &lt;code&gt;PIPES&lt;/code&gt;, &lt;code&gt;PUMPS&lt;/code&gt; o &lt;code&gt;VALVES&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;El grafo final de la red se valida antes de escribir el archivo EPANET.&lt;/li&gt;
 &lt;li&gt;Exporta coordenadas y vértices intermedios.&lt;/li&gt;
@@ -234,11 +234,11 @@
 &lt;li&gt;Pipe diameter and roughness are not exported; add them using scenario files.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nodos y links de red.&lt;/p&gt;
+            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nudos y links de red.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;El flujo A añade las capas de nodos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; se ignoran la versión de EPANET y las unidades de caudal.&lt;/li&gt;
+&lt;li&gt;El flujo A añade las capas de nudos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; se ignoran la versión de EPANET y las unidades de caudal.&lt;/li&gt;
 &lt;li&gt;El flujo B crea un modelo EPANET nuevo desde una plantilla interna mínima; selecciona la versión de EPANET y las unidades de caudal.&lt;/li&gt;
-&lt;li&gt;Añade nodos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Añade nudos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Añade links a &lt;code&gt;PIPES&lt;/code&gt;, &lt;code&gt;PUMPS&lt;/code&gt; o &lt;code&gt;VALVES&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Exporta coordenadas y vértices intermedios.&lt;/li&gt;
 &lt;li&gt;El diámetro y la rugosidad de tuberías no se exportan; añádelos usando archivos de escenario.&lt;/li&gt;
@@ -269,7 +269,7 @@
         </source>
             <translation>&lt;p&gt;Crea un archivo de escenario de demandas EPANET &lt;code&gt;.scn&lt;/code&gt;.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Cada categoría de demanda debe estar almacenada en un campo de la capa de nodos.&lt;/li&gt;
+&lt;li&gt;Cada categoría de demanda debe estar almacenada en un campo de la capa de nudos.&lt;/li&gt;
 &lt;li&gt;Los patrones EPANET deben usar los mismos nombres que los campos de demanda seleccionados.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Importa el archivo generado en EPANET usando &lt;b&gt;File &amp;gt; Import &amp;gt; Scenario&lt;/b&gt;.&lt;/p&gt;</translation>
@@ -283,7 +283,7 @@
 &lt;li&gt;Pairs farther apart than the maximum separation are not generated.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Crea pares de hidrantes a partir de una capa de nodos de hidrantes.&lt;/p&gt;
+            <translation>&lt;p&gt;Crea pares de hidrantes a partir de una capa de nudos de hidrantes.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;La salida es una capa de líneas que conecta los hidrantes emparejados.&lt;/li&gt;
 &lt;li&gt;La geometría de las líneas ayuda a comprobar si los pares pueden conectarse por espacio público.&lt;/li&gt;
@@ -312,7 +312,7 @@
 &lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a pipe network with the selected standard network type: sanitary, storm, water or other.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Exporta capas de nodos y links de red a XML.&lt;/p&gt;
+            <translation>&lt;p&gt;Exporta capas de nudos y links de red a XML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; almacena la topología y las propiedades de dominio usando el nombre de red como nombre de red y de versión.&lt;/li&gt;
 &lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías con el tipo de red estándar seleccionado: sanitary, storm, water u other.&lt;/li&gt;
@@ -327,7 +327,7 @@
         </source>
             <translation>&lt;p&gt;Exporta la topología de la red a un archivo en formato Trivial Graph Format.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Las capas de nodos y links de entrada deben contener identificadores de red válidos.&lt;/li&gt;
+&lt;li&gt;Las capas de nudos y links de entrada deben contener identificadores de red válidos.&lt;/li&gt;
 &lt;li&gt;El archivo &lt;code&gt;.tgf&lt;/code&gt; de salida puede abrirse en herramientas de grafos como yEd.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
@@ -340,9 +340,9 @@
 &lt;li&gt;Quality, source, mixing, reaction, status, energy, demand and tag data are preserved when present.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Importa un archivo &lt;code&gt;.inp&lt;/code&gt; de EPANET y crea capas de nodos y links.&lt;/p&gt;
+            <translation>&lt;p&gt;Importa un archivo &lt;code&gt;.inp&lt;/code&gt; de EPANET y crea capas de nudos y links.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Los atributos de nodos son &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt;, &lt;code&gt;elevation&lt;/code&gt; y &lt;code&gt;epanet&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Los atributos de nudos son &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt;, &lt;code&gt;elevation&lt;/code&gt; y &lt;code&gt;epanet&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Los atributos de links son &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;start&lt;/code&gt;, &lt;code&gt;end&lt;/code&gt;, &lt;code&gt;type&lt;/code&gt; y &lt;code&gt;epanet&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;El campo &lt;code&gt;epanet&lt;/code&gt; almacena en JSON las propiedades EPANET específicas de cada tipo.&lt;/li&gt;
 &lt;li&gt;Los datos de calidad, fuente, mezcla, reacción, estado, energía, demanda y etiquetas se conservan cuando existen.&lt;/li&gt;
@@ -359,7 +359,7 @@
         </source>
             <translation>&lt;p&gt;Importa resultados hidráulicos y de calidad desde una simulación EPANET.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Resultados de nodos: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;demand&lt;/code&gt;, &lt;code&gt;head&lt;/code&gt;, &lt;code&gt;pressure&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Resultados de nudos: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;demand&lt;/code&gt;, &lt;code&gt;head&lt;/code&gt;, &lt;code&gt;pressure&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Resultados de links: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;flow&lt;/code&gt;, &lt;code&gt;velocity&lt;/code&gt;, &lt;code&gt;headloss&lt;/code&gt;, &lt;code&gt;status&lt;/code&gt;, &lt;code&gt;setting&lt;/code&gt;, &lt;code&gt;energy&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Resultados de calidad: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;id&lt;/code&gt;, &lt;code&gt;quality&lt;/code&gt;.&lt;/li&gt;
 &lt;/ul&gt;
@@ -376,7 +376,7 @@
         </source>
             <translation>&lt;p&gt;Importa resultados hidráulicos de una simulación de EPANET.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Resultados de nodos: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;demand&lt;/code&gt;, &lt;code&gt;head&lt;/code&gt;, &lt;code&gt;pressure&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Resultados de nudos: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;demand&lt;/code&gt;, &lt;code&gt;head&lt;/code&gt;, &lt;code&gt;pressure&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Resultados de links: &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;flow&lt;/code&gt;, &lt;code&gt;velocity&lt;/code&gt;, &lt;code&gt;headloss&lt;/code&gt;, &lt;code&gt;status&lt;/code&gt;, &lt;code&gt;setting&lt;/code&gt;, &lt;code&gt;energy&lt;/code&gt;.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Configura la biblioteca del toolkit de EPANET antes de ejecutar este algoritmo.&lt;/p&gt;</translation>
@@ -389,10 +389,10 @@
 &lt;li&gt;Network names are written as a comma or semicolon separated list. If empty, all networks are loaded.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Importa capas de nodos y links de red desde XML.&lt;/p&gt;
+            <translation>&lt;p&gt;Importa capas de nudos y links de red desde XML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Los archivos &lt;code&gt;WNT Network XML&lt;/code&gt; se cargan por nombre de red y versión; si la versión está vacía, se carga la última versión de cada red seleccionada.&lt;/li&gt;
-&lt;li&gt;Las redes de tuberías &lt;code&gt;LandXML 1.2&lt;/code&gt; se convierten a capas WNT de nodos y links.&lt;/li&gt;
+&lt;li&gt;Las redes de tuberías &lt;code&gt;LandXML 1.2&lt;/code&gt; se convierten a capas WNT de nudos y links.&lt;/li&gt;
 &lt;li&gt;Los nombres de red se escriben como una lista separada por comas o punto y coma. Si se deja vacío, se cargan todas las redes.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
@@ -407,14 +407,14 @@
 &lt;li&gt;Output node and link layers are written in the selected CRS.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Fusiona dos redes a partir de sus capas de nodos y links.&lt;/p&gt;
+            <translation>&lt;p&gt;Fusiona dos redes a partir de sus capas de nudos y links.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Los nodos de la segunda red se conectan con nodos de la primera red cuando están dentro de la tolerancia en las unidades del SRC de salida seleccionado.&lt;/li&gt;
-&lt;li&gt;Los nodos conectados conservan el &lt;code&gt;id&lt;/code&gt; y la posición del nodo de la primera red.&lt;/li&gt;
-&lt;li&gt;Los links incidentes de la segunda red se renombran y sus extremos se ajustan a los nodos conectados de la primera red.&lt;/li&gt;
+&lt;li&gt;Los nudos de la segunda red se conectan con nudos de la primera red cuando están dentro de la tolerancia en las unidades del SRC de salida seleccionado.&lt;/li&gt;
+&lt;li&gt;Los nudos conectados conservan el &lt;code&gt;id&lt;/code&gt; y la posición del nudo de la primera red.&lt;/li&gt;
+&lt;li&gt;Los links incidentes de la segunda red se renombran y sus extremos se ajustan a los nudos conectados de la primera red.&lt;/li&gt;
 &lt;li&gt;Los links de la segunda red no deben existir ya en la primera red por &lt;code&gt;id&lt;/code&gt; ni por extremos coincidentes dentro de la tolerancia.&lt;/li&gt;
-&lt;li&gt;Se informa de aproximaciones cuando los nodos de la segunda red están más cerca que el factor configurado por la tolerancia.&lt;/li&gt;
-&lt;li&gt;Las capas de nodos y links de salida se escriben en el SRC seleccionado.&lt;/li&gt;
+&lt;li&gt;Se informa de aproximaciones cuando los nudos de la segunda red están más cerca que el factor configurado por la tolerancia.&lt;/li&gt;
+&lt;li&gt;Las capas de nudos y links de salida se escriben en el SRC seleccionado.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
         <message>
@@ -430,14 +430,14 @@
 &lt;/ul&gt;
 &lt;p&gt;Validate the merged network after running this algorithm.&lt;/p&gt;
         </source>
-            <translation>&lt;p&gt;Fusiona dos redes a partir de sus capas de nodos y links.&lt;/p&gt;
+            <translation>&lt;p&gt;Fusiona dos redes a partir de sus capas de nudos y links.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Los nodos de la segunda red se conectan con nodos de la primera red cuando están dentro de la tolerancia en las unidades del SRC de salida seleccionado.&lt;/li&gt;
-&lt;li&gt;Los nodos conectados conservan el &lt;code&gt;id&lt;/code&gt; y la posición del nodo de la primera red.&lt;/li&gt;
-&lt;li&gt;Los links incidentes de la segunda red se renombran y sus extremos se ajustan a los nodos conectados de la primera red.&lt;/li&gt;
+&lt;li&gt;Los nudos de la segunda red se conectan con nudos de la primera red cuando están dentro de la tolerancia en las unidades del SRC de salida seleccionado.&lt;/li&gt;
+&lt;li&gt;Los nudos conectados conservan el &lt;code&gt;id&lt;/code&gt; y la posición del nudo de la primera red.&lt;/li&gt;
+&lt;li&gt;Los links incidentes de la segunda red se renombran y sus extremos se ajustan a los nudos conectados de la primera red.&lt;/li&gt;
 &lt;li&gt;Los links de la segunda red no deben existir ya en la primera red por &lt;code&gt;id&lt;/code&gt; ni por extremos coincidentes dentro de la tolerancia.&lt;/li&gt;
-&lt;li&gt;Se informa de aproximaciones cuando los nodos de la segunda red están más cerca que el factor configurado por la tolerancia.&lt;/li&gt;
-&lt;li&gt;Las capas de nodos y links de salida se escriben en el SRC seleccionado.&lt;/li&gt;
+&lt;li&gt;Se informa de aproximaciones cuando los nudos de la segunda red están más cerca que el factor configurado por la tolerancia.&lt;/li&gt;
+&lt;li&gt;Las capas de nudos y links de salida se escriben en el SRC seleccionado.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Valida la red fusionada después de ejecutar este algoritmo.&lt;/p&gt;</translation>
         </message>
@@ -450,12 +450,12 @@
 &lt;li&gt;Can create a new output layer or update the input node layer.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Establece elevaciones de nodos desde un ráster MDE.&lt;/p&gt;
+            <translation>&lt;p&gt;Establece elevaciones de nudos desde un ráster MDE.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Lee valores de elevación del MDE en la posición de cada nodo.&lt;/li&gt;
+&lt;li&gt;Lee valores de elevación del MDE en la posición de cada nudo.&lt;/li&gt;
 &lt;li&gt;Escribe los valores en el campo de elevación seleccionado.&lt;/li&gt;
-&lt;li&gt;Los nodos fuera de la extensión del ráster se informan como omitidos y se mantienen sin cambios.&lt;/li&gt;
-&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nodos de entrada.&lt;/li&gt;
+&lt;li&gt;Los nudos fuera de la extensión del ráster se informan como omitidos y se mantienen sin cambios.&lt;/li&gt;
+&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nudos de entrada.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
         <message>
@@ -466,11 +466,11 @@
 &lt;li&gt;Can create a new output layer or update the input node layer.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Establece elevaciones de nodos desde una superficie TIN LandXML.&lt;/p&gt;
+            <translation>&lt;p&gt;Establece elevaciones de nudos desde una superficie TIN LandXML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Si no se selecciona ninguna superficie, se usa y se informa la primera superficie TIN encontrada en el archivo.&lt;/li&gt;
 &lt;li&gt;La superficie seleccionada se carga una sola vez y se consulta con su índice espacial.&lt;/li&gt;
-&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nodos de entrada.&lt;/li&gt;
+&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nudos de entrada.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
         <message>
@@ -483,12 +483,12 @@
 &lt;li&gt;Can create a new output layer or update the input node layer.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Establece elevaciones de nodos desde una o varias superficies TIN LandXML.&lt;/p&gt;
+            <translation>&lt;p&gt;Establece elevaciones de nudos desde una o varias superficies TIN LandXML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Los nombres de superficie se escriben como una lista separada por comas o punto y coma.&lt;/li&gt;
 &lt;li&gt;Si no se selecciona ninguna superficie, se usa y se informa la primera superficie TIN encontrada en el archivo.&lt;/li&gt;
-&lt;li&gt;Cuando varias superficies seleccionadas cubren el mismo nodo, las elevaciones deben ser coherentes.&lt;/li&gt;
-&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nodos de entrada.&lt;/li&gt;
+&lt;li&gt;Cuando varias superficies seleccionadas cubren el mismo nudo, las elevaciones deben ser coherentes.&lt;/li&gt;
+&lt;li&gt;Puede crear una capa de salida nueva o actualizar la capa de nudos de entrada.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
         <message>
@@ -516,7 +516,7 @@
         </source>
             <translation>&lt;p&gt;Divide entidades de línea en posiciones de puntos.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Usa este algoritmo para insertar uniones o nodos intermedios en capas de líneas.&lt;/li&gt;
+&lt;li&gt;Usa este algoritmo para insertar uniones o nudos intermedios en capas de líneas.&lt;/li&gt;
 &lt;li&gt;Los puntos se emparejan con las líneas usando la tolerancia en las unidades del SRC de salida seleccionado.&lt;/li&gt;
 &lt;li&gt;Puede crear una capa de salida nueva o reemplazar las entidades de la capa de líneas de entrada.&lt;/li&gt;
 &lt;/ul&gt;</translation>
@@ -531,14 +531,14 @@
         </source>
             <translation>&lt;p&gt;Actualiza asignaciones de demanda después de editar líneas de asignación.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Recalcula los valores de demanda en la capa de nodos de destino.&lt;/li&gt;
+&lt;li&gt;Recalcula los valores de demanda en la capa de nudos de destino.&lt;/li&gt;
 &lt;li&gt;Solo puede moverse el extremo de destino de una línea de asignación.&lt;/li&gt;
 &lt;li&gt;El extremo de origen debe permanecer sobre la entidad de origen original.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
         <message>
             <source>Add node_degree field</source>
-            <translation>Añade el grado a los nodos</translation>
+            <translation>Añade el grado a los nudos</translation>
         </message>
         <message>
             <source>Add topology and zone fields</source>
@@ -546,7 +546,7 @@
         </message>
         <message>
             <source>Add links and nodes to existing EPANET model</source>
-            <translation>Añadir links y nodos a un modelo EPANET existente</translation>
+            <translation>Añadir links y nudos a un modelo EPANET existente</translation>
         </message>
         <message>
             <source>Build</source>
@@ -622,15 +622,15 @@
         </message>
         <message>
             <source>Node degrees</source>
-            <translation>Calcular grados de los nodos</translation>
+            <translation>Calcular grados de los nudos</translation>
         </message>
         <message>
             <source>Node elevation from DEM</source>
-            <translation>Asignar cotas a nodos desde MDE</translation>
+            <translation>Asignar cotas a nudos desde MDE</translation>
         </message>
         <message>
             <source>Node elevation from TIN (LandXML)</source>
-            <translation>Asignar cotas a nodos desde TIN (LandXML)</translation>
+            <translation>Asignar cotas a nudos desde TIN (LandXML)</translation>
         </message>
         <message>
             <source>Results from EPANET</source>
@@ -663,11 +663,11 @@
         </message>
         <message>
             <source>Audited node layer</source>
-            <translation>Capa de nodos auditada</translation>
+            <translation>Capa de nudos auditada</translation>
         </message>
         <message>
             <source>Connection layer</source>
-            <translation>Nudos de consumo (JUNCTIONS)</translation>
+            <translation>Nudos (JUNCTIONS)</translation>
         </message>
         <message>
             <source>Coordinate reference system (CRS)</source>
@@ -699,7 +699,7 @@
         </message>
         <message>
             <source>EPANET nodes</source>
-            <translation>Nodos EPANET</translation>
+            <translation>Nudos EPANET</translation>
         </message>
         <message>
             <source>EPANET scenario file</source>
@@ -756,7 +756,7 @@
         </message>
         <message>
             <source>First node layer input</source>
-            <translation>Primera capa de nodos de entrada</translation>
+            <translation>Primera capa de nudos de entrada</translation>
         </message>
         <message>
             <source>Flow units</source>
@@ -796,19 +796,19 @@
         </message>
         <message>
             <source>Input node layer</source>
-            <translation>Capa de nodos de entrada</translation>
+            <translation>Capa de nudos de entrada</translation>
         </message>
         <message>
             <source>Input node vector layer</source>
-            <translation>Capa vectorial de nodos de entrada</translation>
+            <translation>Capa vectorial de nudos de entrada</translation>
         </message>
         <message>
             <source>Input nodes layer</source>
-            <translation>Capa de nodos de entrada</translation>
+            <translation>Capa de nudos de entrada</translation>
         </message>
         <message>
             <source>Input point layer</source>
-            <translation>Capa de puntos de entrada</translation>
+            <translation>Capa de puntos de corte</translation>
         </message>
         <message>
             <source>LandXML file</source>
@@ -868,11 +868,11 @@
         </message>
         <message>
             <source>Merged node layer</source>
-            <translation>Capa de nodos fusionada</translation>
+            <translation>Capa de nudos fusionada</translation>
         </message>
         <message>
             <source>Minimum node separation, otherwise merge them</source>
-            <translation>Separación mínima entre nodos; si no se cumple, se fusionan</translation>
+            <translation>Separación mínima entre nudos; si no se cumple, se fusionan</translation>
         </message>
         <message>
             <source>Network link layer</source>
@@ -892,51 +892,51 @@
         </message>
         <message>
             <source>Network node layer</source>
-            <translation>Capa de nodos de la red</translation>
+            <translation>Capa de nudos de la red</translation>
         </message>
         <message>
             <source>Network node layer input</source>
-            <translation>Capa de nodos de la red de entrada</translation>
+            <translation>Capa de nudos de la red de entrada</translation>
         </message>
         <message>
             <source>Node degree layer</source>
-            <translation>Capa de grados de nodo</translation>
+            <translation>Capa de grados de nudo</translation>
         </message>
         <message>
             <source>Node elevation source</source>
-            <translation>Añadir elevación a los nodos</translation>
+            <translation>Añadir elevación a los nudos</translation>
         </message>
         <message>
             <source>Node mask (P-$$-S generates P-01-S)</source>
-            <translation>Máscara de nodos (P-$$-S genera P-01-S)</translation>
+            <translation>Máscara de nudos (P-$$-S genera P-01-S)</translation>
         </message>
         <message>
             <source>Node numbering increment</source>
-            <translation>Incremento de la numeración del nodo</translation>
+            <translation>Incremento de la numeración del nudo</translation>
         </message>
         <message>
             <source>Node numbering increment must be an integer different from 0</source>
-            <translation>El incremento de la numeración del nodo debe ser un entero distinto de 0</translation>
+            <translation>El incremento de la numeración del nudo debe ser un entero distinto de 0</translation>
         </message>
         <message>
             <source>Node quality results</source>
-            <translation>Resultados de calidad en nodos</translation>
+            <translation>Resultados de calidad en nudos</translation>
         </message>
         <message>
             <source>Node results</source>
-            <translation>Resultados de nodos</translation>
+            <translation>Resultados de nudos</translation>
         </message>
         <message>
             <source>Node vector layer input</source>
-            <translation>Capa vectorial de nodos de entrada</translation>
+            <translation>Capa vectorial de nudos de entrada</translation>
         </message>
         <message>
             <source>Nodes</source>
-            <translation>Nodos</translation>
+            <translation>Nudos</translation>
         </message>
         <message>
             <source>Nodes with elevation layer</source>
-            <translation>Capa de nodos con elevación</translation>
+            <translation>Capa de nudos con elevación</translation>
         </message>
         <message>
             <source>Number of first link</source>
@@ -944,7 +944,7 @@
         </message>
         <message>
             <source>Number of the first node</source>
-            <translation>Número del primer nodo</translation>
+            <translation>Número del primer nudo</translation>
         </message>
         <message>
             <source>Output format</source>
@@ -1008,7 +1008,7 @@
         </message>
         <message>
             <source>Second node layer input</source>
-            <translation>Segunda capa de nodos de entrada</translation>
+            <translation>Segunda capa de nudos de entrada</translation>
         </message>
         <message>
             <location filename="../processes/wnt_assign_demand.py" line="89" />
@@ -1126,7 +1126,7 @@
         </message>
         <message>
             <source>Update assignment</source>
-            <translation>Actualizar asignación</translation>
+            <translation>Recomponer demanda</translation>
         </message>
         <message>
             <source>Validate</source>
@@ -1142,7 +1142,7 @@
         </source>
             <translation>&lt;p&gt;Importa redes de tuberías desde un archivo LandXML 1.2.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;Crea capas WNT de nodos y links para redes a presión, de saneamiento y pluviales.&lt;/li&gt;
+&lt;li&gt;Crea capas WNT de nudos y links para redes a presión, de saneamiento y pluviales.&lt;/li&gt;
 &lt;li&gt;Los nombres de red se escriben en una lista separada por comas o puntos y comas. Si se deja vacía, se cargan todas las redes.&lt;/li&gt;
 &lt;li&gt;Utiliza el sistema de referencia de coordenadas almacenado en el archivo LandXML cuando está disponible.&lt;/li&gt;
 &lt;/ul&gt;
@@ -1208,11 +1208,11 @@
 &lt;li&gt;Pipe diameter and roughness are not exported; add them using scenario files.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
-            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nodos y links de red.&lt;/p&gt;
+            <translation>&lt;p&gt;Crea un archivo EPANET &lt;code&gt;.inp&lt;/code&gt; desde capas de nudos y links de red.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;El modo de salida “Add links and nodes to existing EPANET model” añade las capas de nodos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; los parámetros de análisis se conservan desde ese archivo.&lt;/li&gt;
+&lt;li&gt;El modo de salida “Add links and nodes to existing EPANET model” añade las capas de nudos y links seleccionadas a un modelo EPANET &lt;code&gt;.inp&lt;/code&gt; existente; los parámetros de análisis se conservan desde ese archivo.&lt;/li&gt;
 &lt;li&gt;El modo de salida “Create EPANET model from scratch” crea un modelo EPANET nuevo y escribe los parámetros agrupados de emisores, energía, calidad, estabilidad del cálculo, tiempos e informe.&lt;/li&gt;
-&lt;li&gt;Añade nodos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Añade nudos a &lt;code&gt;JUNCTIONS&lt;/code&gt;, &lt;code&gt;RESERVOIRS&lt;/code&gt; o &lt;code&gt;TANKS&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Añade links a &lt;code&gt;PIPES&lt;/code&gt;, &lt;code&gt;PUMPS&lt;/code&gt; o &lt;code&gt;VALVES&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;El grafo final de la red se valida antes de escribir el archivo EPANET.&lt;/li&gt;
 &lt;li&gt;Exporta coordenadas y vértices intermedios.&lt;/li&gt;
@@ -1225,7 +1225,7 @@
         </message>
         <message>
             <source>Quality — trace node is required for source trace analysis</source>
-            <translation>Calidad — el nodo a trazar es obligatorio para el análisis de trazado de procedencia</translation>
+            <translation>Calidad — el nudo a trazar es obligatorio para el análisis de trazado de procedencia</translation>
         </message>
         <message>
             <source>Report — energy</source>
@@ -1273,7 +1273,7 @@
         </message>
         <message>
             <source>Quality — trace node</source>
-            <translation>Calidad — nodo a trazar</translation>
+            <translation>Calidad — nudo a trazar</translation>
         </message>
         <message>
             <source>Quality — tolerance</source>
@@ -1389,7 +1389,7 @@
         </message>
         <message>
             <source>Report — junctions, reservoirs and tanks</source>
-            <translation>Informe — nudos de consumo, embalses y depósitos</translation>
+            <translation>Informe — nudos, embalses y depósitos</translation>
         </message>
         <message>
             <source>Report — pipes, pumps and valves</source>
@@ -1461,7 +1461,7 @@
         </message>
         <message>
             <source>Junctions layer</source>
-            <translation>Nudos de consumo (JUNCTIONS)</translation>
+            <translation>Nudos (JUNCTIONS)</translation>
         </message>
         <message>
             <source>Pipes layer</source>
@@ -1527,7 +1527,7 @@
         </message>
         <message>
             <source>&lt;p&gt;Exports junctions, reservoirs, tanks, pipes, pumps and valves to an EPANET INP file.&lt;/p&gt;&lt;p&gt;Output mode: update selected objects in an existing INP while preserving other objects and global settings. When creating a model from scratch, EPANET options are editable.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Exporta nudos de consumo, embalses, depósitos, tuberías, bombas y válvulas a un archivo INP de EPANET.&lt;/p&gt;&lt;p&gt;Modo de salida: actualiza los elementos seleccionados de un INP existente y conserva los demás elementos y las opciones globales. Al crear un modelo desde cero, permite editar las opciones de EPANET.&lt;/p&gt;</translation>
+            <translation>&lt;p&gt;Exporta nudos, embalses, depósitos, tuberías, bombas y válvulas a un archivo INP de EPANET.&lt;/p&gt;&lt;p&gt;Modo de salida: actualiza los elementos seleccionados de un INP existente y conserva los demás elementos y las opciones globales. Al crear un modelo desde cero, permite editar las opciones de EPANET.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>INP pattern and curve definitions</source>
@@ -1535,11 +1535,11 @@
         </message>
         <message>
             <source>Target junctions layer (JUNCTIONS)</source>
-            <translation>Capa de nudos de consumo de destino (JUNCTIONS)</translation>
+            <translation>Capa de nudos de destino (JUNCTIONS)</translation>
         </message>
         <message>
             <source>Junctions with demands layer</source>
-            <translation>Capa de nudos de consumo con demandas (JUNCTIONS)</translation>
+            <translation>Capa de nudos con demandas (JUNCTIONS)</translation>
         </message>
         <message>
             <source>Layer representation</source>
@@ -1551,7 +1551,7 @@
         </message>
         <message>
             <source>Generic nodes and links</source>
-            <translation>Nodos y elementos lineales genéricos</translation>
+            <translation>Nudos y elementos lineales genéricos</translation>
         </message>
         <message>
             <source>Emitters</source>
@@ -1571,7 +1571,7 @@
         </message>
         <message>
             <source>&lt;p&gt;Expand Advanced parameters to edit Hydraulics, Emitters, Energy, Quality, Reactions, Calculation stability, EPANET 2.2, Times and Report. These options apply when creating a new model; updating an existing INP preserves its settings.&lt;/p&gt;&lt;p&gt;Element-specific values come from the six layers: emitter_coefficient in JUNCTIONS; initial_quality and source fields in node layers; mixing_model and mixing_fraction in TANKS; energy_price, energy_pattern and efficiency_curve in PUMPS. The report table accepts EPANET field keywords, YES/NO, precision (0-10), BELOW and ABOVE limits; blank cells retain the engine defaults. File references are used later by EPANET, not created by this exporter.&lt;/p&gt;</source>
-            <translation>&lt;p&gt;Despliega Parámetros avanzados para editar Hidráulica, Emisores, Energía, Calidad, Reacciones, Estabilidad del cálculo, EPANET 2.2, Tiempos e Informe. Estas opciones se aplican al crear un modelo nuevo; al actualizar un INP existente se conserva su configuración.&lt;/p&gt;&lt;p&gt;Los valores particulares proceden de las seis capas: emitter_coefficient en JUNCTIONS; initial_quality y los campos de fuentes de calidad en las capas de nodos; mixing_model y mixing_fraction en TANKS; energy_price, energy_pattern y efficiency_curve en PUMPS. La tabla del informe admite nombres de variables de EPANET, YES/NO, precisión (0-10), límites BELOW y ABOVE; las celdas vacías conservan los valores predeterminados del motor. EPANET utilizará las referencias a archivos posteriormente; este exportador no crea esos archivos.&lt;/p&gt;</translation>
+            <translation>&lt;p&gt;Despliega Parámetros avanzados para editar Hidráulica, Emisores, Energía, Calidad, Reacciones, Estabilidad del cálculo, EPANET 2.2, Tiempos e Informe. Estas opciones se aplican al crear un modelo nuevo; al actualizar un INP existente se conserva su configuración.&lt;/p&gt;&lt;p&gt;Los valores particulares proceden de las seis capas: emitter_coefficient en JUNCTIONS; initial_quality y los campos de fuentes de calidad en las capas de nudos; mixing_model y mixing_fraction en TANKS; energy_price, energy_pattern y efficiency_curve en PUMPS. La tabla del informe admite nombres de variables de EPANET, YES/NO, precisión (0-10), límites BELOW y ABOVE; las celdas vacías conservan los valores predeterminados del motor. EPANET utilizará las referencias a archivos posteriormente; este exportador no crea esos archivos.&lt;/p&gt;</translation>
         </message>
         <message>
             <source>Above</source>
@@ -1639,7 +1639,7 @@
         </message>
         <message>
             <source>Report — selected junction, reservoir and tank IDs</source>
-            <translation>Informe — IDs de nudos de consumo, embalses y depósitos seleccionados</translation>
+            <translation>Informe — IDs de nudos, embalses y depósitos seleccionados</translation>
         </message>
         <message>
             <source>Report — selected pipe, pump and valve IDs</source>
@@ -1672,6 +1672,172 @@
         <message>
             <source>ug/L</source>
             <translation>ug/L</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Creates a PPNO &lt;code&gt;.pno&lt;/code&gt; data file for pipe sizing.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The required pressure must be stored in a node layer field.&lt;/li&gt;
+&lt;li&gt;The pipe group must be stored in a link layer field.&lt;/li&gt;
+&lt;li&gt;The EPANET &lt;code&gt;.inp&lt;/code&gt; file must contain the model to optimize.&lt;/li&gt;
+&lt;li&gt;The pipe catalog is selected directly as an external &lt;code&gt;.pnc&lt;/code&gt; file.&lt;/li&gt;
+&lt;li&gt;PPNO runs EPANET simulations, applies minimum pressure constraints, and optionally runs global optimization algorithms.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Crea un archivo de datos PPNO &lt;code&gt;.pno&lt;/code&gt; para dimensionar tuberías.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;La presión requerida debe estar almacenada en un campo de la capa de nudos.&lt;/li&gt;
+&lt;li&gt;El grupo de tuberías debe estar almacenado en un campo de la capa de links.&lt;/li&gt;
+&lt;li&gt;El archivo EPANET &lt;code&gt;.inp&lt;/code&gt; debe contener el modelo que se va a optimizar.&lt;/li&gt;
+&lt;li&gt;El catálogo de tuberías se selecciona directamente como archivo externo &lt;code&gt;.pnc&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;PPNO ejecuta simulaciones EPANET, aplica restricciones de presión mínima y opcionalmente ejecuta algoritmos de optimización global.&lt;/li&gt;
+&lt;/ul&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Creates a Pipe Sizer &lt;code&gt;.psz&lt;/code&gt; data file.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The required peak-flow and fire-flow pressures must be stored in node layer fields.&lt;/li&gt;
+&lt;li&gt;The pipe series name must be stored in a link layer field.&lt;/li&gt;
+&lt;li&gt;Optional hydrant pair/fire scenario lines can be written from a hydrant pairs layer.&lt;/li&gt;
+&lt;li&gt;The EPANET &lt;code&gt;.inp&lt;/code&gt; file path is written relative to the &lt;code&gt;.psz&lt;/code&gt; file.&lt;/li&gt;
+&lt;li&gt;The pipe catalog is selected directly as an external &lt;code&gt;.psr&lt;/code&gt; file.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Crea un archivo de datos Pipe Sizer &lt;code&gt;.psz&lt;/code&gt;.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Las presiones requeridas para caudal punta e incendio deben estar almacenadas en campos de la capa de nudos.&lt;/li&gt;
+&lt;li&gt;El nombre de la serie de tuberías debe estar almacenado en un campo de la capa de links.&lt;/li&gt;
+&lt;li&gt;Opcionalmente se pueden escribir pares de hidrantes/escenarios de incendio desde una capa de pares de hidrantes.&lt;/li&gt;
+&lt;li&gt;La ruta del archivo EPANET &lt;code&gt;.inp&lt;/code&gt; se escribe relativa al archivo &lt;code&gt;.psz&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;El catálogo de tuberías se selecciona directamente como archivo externo &lt;code&gt;.psr&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Imports network node and link layers from XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; files load the latest version of each selected network.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; pipe networks are converted to WNT node and link layers.&lt;/li&gt;
+&lt;li&gt;Choose a network from the list or leave it blank to load all networks.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Importa capas de nudos y enlaces desde XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Para WNT Network XML, importa la última versión de cada red seleccionada.&lt;/li&gt;
+&lt;li&gt;Convierte redes de tuberías LandXML 1.2 a capas WNT.&lt;/li&gt;
+&lt;li&gt;Selecciona una red de la lista o déjala en blanco para importar todas.&lt;/li&gt;
+&lt;/ul&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Imports pipe networks from a LandXML 1.2 file.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Creates WNT node and link layers for pressure, sanitary and storm networks.&lt;/li&gt;
+&lt;li&gt;Choose a network from the list or leave it blank to load all networks.&lt;/li&gt;
+&lt;li&gt;Uses the coordinate reference system stored in the LandXML file when available.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Importa redes de tuberías desde un archivo LandXML 1.2.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Crea capas WNT de nudos y enlaces para redes a presión, sanitarias y pluviales.&lt;/li&gt;
+&lt;li&gt;Selecciona una red de la lista o déjala en blanco para importar todas.&lt;/li&gt;
+&lt;li&gt;Usa el sistema de referencia de coordenadas del LandXML si está disponible.&lt;/li&gt;
+&lt;/ul&gt;</translation>
+        </message>
+        <message>
+            <source>Chezy-Manning</source>
+            <translation>Chézy-Manning</translation>
+        </message>
+        <message>
+            <source>Darcy-Weisbach</source>
+            <translation>Darcy-Weisbach</translation>
+        </message>
+        <message>
+            <source>Hazen-Williams</source>
+            <translation>Hazen-Williams</translation>
+        </message>
+        <message>
+            <source>Network to Pipe Sizer data file (.psz)</source>
+            <translation>Exportar red a archivo de Pipe Sizer (.psz)</translation>
+        </message>
+        <message>
+            <source>Network to pressure pipe optimization data file (.pno)</source>
+            <translation>Exportar red a PPNO (.pno)</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Assigns demand from a &lt;b&gt;source layer&lt;/b&gt; to a &lt;b&gt;target node layer&lt;/b&gt; using the nearest target feature.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Sources may be points, lines or polygons. Both layers must contain a unique &lt;code&gt;id&lt;/code&gt; field.&lt;/li&gt;
+&lt;li&gt;The selected source demand fields are copied and accumulated in the target layer.&lt;/li&gt;
+&lt;li&gt;The output assignment layer stores the connection lines between source and target features.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Use &lt;b&gt;Update assignment&lt;/b&gt; after editing assignment lines.&lt;/p&gt;
+        </source>
+            <translation>&lt;p&gt;Asigna demandas desde una &lt;b&gt;capa de origen&lt;/b&gt; a una &lt;b&gt;capa de nudos de destino&lt;/b&gt; usando la entidad de destino más cercana.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;El origen puede contener puntos, líneas o polígonos.&lt;/li&gt;
+&lt;li&gt;Ambas capas de entrada deben contener un campo &lt;code&gt;id&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Los campos de demanda seleccionados de la capa de origen se copian y acumulan en la capa de destino.&lt;/li&gt;
+&lt;li&gt;La capa de asignaciones de salida almacena las líneas de conexión entre las entidades de origen y destino.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Usa &lt;b&gt;Recomponer demanda&lt;/b&gt; después de editar las líneas de asignación.&lt;/p&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Updates demand assignments after editing assignment lines.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Recalculates demand values in the target node layer.&lt;/li&gt;
+&lt;li&gt;Move, delete or add connection lines to recalculate node demand.&lt;/li&gt;
+&lt;li&gt;New and moved endpoints must match a source geometry and a target node.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Actualiza la asignación de demandas tras editar las conexiones.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Recalcula las demandas de los nudos de destino.&lt;/li&gt;
+&lt;li&gt;Permite mover, eliminar o añadir conexiones.&lt;/li&gt;
+&lt;li&gt;Los extremos deben coincidir con una geometría de origen y un nudo de destino.&lt;/li&gt;
+&lt;/ul&gt;</translation>
+        </message>
+        <message>
+            <source>Maximum connection distance (0 = unlimited)</source>
+            <translation>Distancia máxima de conexión (0 = sin límite)</translation>
+        </message>
+        <message>
+            <source>Select a DEM raster layer.</source>
+            <translation>Selecciona una capa ráster MDE.</translation>
+        </message>
+        <message>
+            <source>Select a LandXML file and one of its TIN surfaces.</source>
+            <translation>Selecciona un archivo LandXML y una de sus superficies TIN.</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Assigns demand from a &lt;b&gt;source layer&lt;/b&gt; to a &lt;b&gt;target node layer&lt;/b&gt; using the nearest target feature.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Sources may be points, lines or polygons. Both layers must contain a unique &lt;code&gt;id&lt;/code&gt; field.&lt;/li&gt;
+&lt;li&gt;Demand is split equally across selected destinations and accumulated in the target layer.&lt;/li&gt;
+&lt;li&gt;The output assignment layer stores the connection lines between source and target features.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Use &lt;b&gt;Update assignment&lt;/b&gt; after editing assignment lines.&lt;/p&gt;
+        </source>
+            <translation>&lt;p&gt;Asigna demanda desde una capa de origen a los nudos más próximos.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;El origen puede contener puntos, líneas o polígonos.&lt;/li&gt;
+&lt;li&gt;La demanda se reparte por igual entre los destinos elegidos.&lt;/li&gt;
+&lt;li&gt;La capa de asignaciones contiene las líneas de conexión.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Usa &lt;b&gt;Recomponer demanda&lt;/b&gt; después de editar las conexiones.&lt;/p&gt;</translation>
+        </message>
+        <message>
+            <source>Maximum assignments per source</source>
+            <translation>Número máximo de asignaciones por origen</translation>
+        </message>
+        <message>
+            <source>Create new output layers</source>
+            <translation>Crear capas de salida nuevas</translation>
+        </message>
+        <message>
+            <source>Cut point layer</source>
+            <translation>Capa de puntos de corte</translation>
+        </message>
+        <message>
+            <source>Network junction layer where demands connect</source>
+            <translation>Capa de nudos de la red donde se conectan las demandas</translation>
         </message>
     </context>
 </TS>

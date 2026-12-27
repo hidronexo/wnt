@@ -85,7 +85,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
             QgsProcessingParameterEnum(
                 self.OUTPUT_MODE,
                 self.tr('Output mode'),
-                options=[self.tr(option) for option in OUTPUT_MODE_OPTIONS],
+                options=[self.tr("Create new output layers"), self.tr(OUTPUT_MODE_OPTIONS[OUTPUT_MODE_UPDATE])],
                 defaultValue=OUTPUT_MODE_NEW,
                 optional=False
                 )
