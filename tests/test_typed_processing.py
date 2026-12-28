@@ -125,10 +125,9 @@ def test_typed_xml_preserves_cv_direction_and_categories(tmp_path):
     exporter.processAlgorithm({'INPUT_JUNCTIONS': layer(True, [['J']]),
                                'INPUT_RESERVOIRS': layer(True, [['R']]),
                                'INPUT_TANKS': layer(True, []),
-                               'INPUT_PIPES': source, 'INPUT_NODES': None,
+                               'INPUT_PIPES': source,
                                'INPUT_PUMPS': layer(False, []),
                                'INPUT_VALVES': layer(False, []),
-                               'INPUT_LINES': None, 'LAYER_INPUT_MODE': 0,
                                'OUTPUT': output}, context, QgsProcessingFeedback())
     importer = NetworkFromXmlAlgorithm()
     importer.initAlgorithm()
@@ -137,6 +136,45 @@ def test_typed_xml_preserves_cv_direction_and_categories(tmp_path):
     pipe = next(context.getMapLayer(result['OUTPUT_PIPES']).getFeatures())
     assert (pipe['start'], pipe['end'], pipe['status'], pipe['diameter']) == ('R', 'J', 'CV', 150)
     assert context.getMapLayer(result['OUTPUT_RESERVOIRS']).featureCount() == 1
+
+
+def test_xml_export_uses_only_epanet_categories_and_writes_landxml(tmp_path):
+    import xml.etree.ElementTree as ET
+
+    exporter = NetworkToXmlAlgorithm()
+    exporter.initAlgorithm()
+    for category in ('JUNCTIONS', 'RESERVOIRS', 'TANKS', 'PIPES', 'PUMPS', 'VALVES'):
+        assert exporter.parameterDefinition('INPUT_' + category) is not None
+    for obsolete in ('LAYER_INPUT_MODE', 'INPUT_NODES', 'INPUT_LINES', 'WNT_MODEL_TYPE'):
+        assert exporter.parameterDefinition(obsolete) is None
+
+    pipes = QgsVectorLayer(
+        'LineString?crs=EPSG:25830&field=id:string&field=start:string&field=end:string'
+        '&field=type:string&field=diameter:double&field=material:string'
+        '&field=inv_start:double&field=inv_end:double', 'pipes', 'memory',
+    )
+    pipe = QgsFeature(pipes.fields())
+    pipe.setAttributes(['P1', 'J1', 'J2', 'PIPE', 300, 'PVC', 1.1, 0.7])
+    pipe.setGeometry(QgsGeometry.fromWkt('LINESTRING (0 0, 1 0)'))
+    assert pipes.dataProvider().addFeatures([pipe])[0]
+
+    output = tmp_path / 'network.xml'
+    result = exporter.processAlgorithm({
+        'INPUT_JUNCTIONS': layer(True, [['J1'], ['J2']]),
+        'INPUT_PIPES': pipes,
+        'OUTPUT_FORMAT': exporter.FORMAT_LANDXML,
+        'NETWORK_NAME': 'test_network',
+        'OUTPUT': str(output),
+    }, QgsProcessingContext(), QgsProcessingFeedback())
+
+    assert result == {exporter.OUTPUT: str(output)}
+    root = ET.parse(output).getroot()
+    namespace = {'lx': 'http://www.landxml.org/schema/LandXML-1.2'}
+    assert root.find(".//lx:PipeNetwork[@name='test_network']", namespace) is not None
+    exported_pipe = root.find(".//lx:Pipe[@name='P1']", namespace)
+    assert exported_pipe.get('material') == 'PVC'
+    assert exported_pipe.find('lx:CircPipe', namespace).get('diameter') == '300.0'
+    assert root.find(".//lx:Struct[@name='J1']/lx:Invert", namespace).get('elev') == '1.1'
 
 
 def test_results_keep_category_and_time_even_when_node_and_link_ids_match(tmp_path, monkeypatch):

@@ -306,19 +306,6 @@
 &lt;/ul&gt;</translation>
         </message>
         <message>
-            <source>&lt;p&gt;Exports network node and link layers to XML.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; stores topology and domain property bags using the network name as both network and version name.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a pipe network with the selected standard network type: sanitary, storm, water or other.&lt;/li&gt;
-&lt;/ul&gt;
-        </source>
-            <translation>&lt;p&gt;Exporta capas de nudos y links de red a XML.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; almacena la topología y las propiedades de dominio usando el nombre de red como nombre de red y de versión.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías con el tipo de red estándar seleccionado: sanitary, storm, water u other.&lt;/li&gt;
-&lt;/ul&gt;</translation>
-        </message>
-        <message>
             <source>&lt;p&gt;Exports the network topology to a Trivial Graph Format file.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;Input node and link layers must contain valid network identifiers.&lt;/li&gt;
@@ -1072,10 +1059,6 @@
             <translation>Id de versión</translation>
         </message>
         <message>
-            <source>WNT model type</source>
-            <translation>Tipo de modelo WNT</translation>
-        </message>
-        <message>
             <location filename="../processes/wnt_network_to_epanet.py" line="107" />
             <source>Workflow</source>
             <translation>Flujo de trabajo</translation>
@@ -1542,18 +1525,6 @@
             <translation>Capa de nudos con demandas (JUNCTIONS)</translation>
         </message>
         <message>
-            <source>Layer representation</source>
-            <translation>Representación de las capas</translation>
-        </message>
-        <message>
-            <source>EPANET categories</source>
-            <translation>Categorías de EPANET</translation>
-        </message>
-        <message>
-            <source>Generic nodes and links</source>
-            <translation>Nudos y elementos lineales genéricos</translation>
-        </message>
-        <message>
             <source>Emitters</source>
             <translation>Emisores</translation>
         </message>
@@ -1846,6 +1817,19 @@
         <message>
             <source>Editable QML styles folder</source>
             <translation>Carpeta de estilos QML editables</translation>
+        </message>
+        <message>
+            <source>&lt;p&gt;Exports six EPANET category layers to XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; stores topology and domain property bags using the network name as both network and version name.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a pipe network with the selected standard network type: sanitary, storm, water or other.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+            <translation>&lt;p&gt;Exporta las seis categorías de capas EPANET a XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; almacena la topología y las propiedades de dominio usando el nombre de red como nombre de red y de versión.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías con el tipo de red estándar seleccionado: sanitary, storm, water u other.&lt;/li&gt;
+&lt;/ul&gt;</translation>
         </message>
     </context>
 </TS>

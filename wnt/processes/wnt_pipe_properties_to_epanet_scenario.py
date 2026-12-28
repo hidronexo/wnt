@@ -2,7 +2,8 @@
 
 import io
 import math
-from ..utils.export_files import publish_files
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
@@ -153,7 +154,17 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
                     file.write('{}    {} \n'.format(feature['id'], feature[rfield]))
                 if feedback.isCanceled():
                     return {}
-                publish_files({scnfile: file.getvalue().encode('latin-1')})
+                content = file.getvalue().encode('latin-1')
+                destination = Path(scnfile)
+                temporary = None
+                try:
+                    with NamedTemporaryFile(dir=destination.parent, prefix='.wnt-', delete=False) as staged:
+                        temporary = Path(staged.name)
+                        staged.write(content)
+                    temporary.replace(destination)
+                finally:
+                    if temporary is not None:
+                        temporary.unlink(missing_ok=True)
         except UnicodeEncodeError as exc:
             error(feedback, "Output contains characters that cannot be written: " + str(exc))
 
