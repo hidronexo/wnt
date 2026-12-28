@@ -8,4 +8,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python translation_catalog.py --check
+      - run: python packaging/translation_catalog.py --check

@@ -96,6 +96,7 @@ def create_sinks(algorithm, parameters, context, fields, geometry, crs, point, c
         sinks[category] = sink, target_fields
     return CategorySink(sinks, fields, point, epanet_schema), outputs
 
+
 _CATEGORY_COLORS = {
     'JUNCTIONS': '#254D78', 'RESERVOIRS': '#168B9D', 'TANKS': '#297649',
     'PIPES': '#3677B9', 'PUMPS': '#CC671B', 'VALVES': '#764E9C',

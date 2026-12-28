@@ -5,9 +5,10 @@ Run --update after editing plugin strings, review unfinished entries, then --che
 import argparse
 import ast
 from pathlib import Path
+import sys
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CONTEXT = 'WaterNetworkTools'
 
 
@@ -74,4 +75,5 @@ def main():
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
     raise SystemExit(main())

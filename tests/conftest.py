@@ -8,8 +8,9 @@ import pytest
 
 PLUGIN_PARENT = Path(__file__).resolve().parents[1]
 
-if str(PLUGIN_PARENT) not in sys.path:
-    sys.path.insert(0, str(PLUGIN_PARENT))
+for directory in (PLUGIN_PARENT, PLUGIN_PARENT / "packaging"):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
 
 @pytest.fixture(autouse=True)
 def qgis_tests_use_english_locale(monkeypatch):

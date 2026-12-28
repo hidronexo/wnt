@@ -8,7 +8,6 @@ from qgis.core import (QgsFeature,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFile)
-from qgis.core import QgsProcessingParameterDefinition
 from .base import WntProcessingAlgorithm
 from .messages import error, finish, info, message, start
 from ..utils.utils_epanet_api import (
