@@ -111,6 +111,60 @@ utils_epanet_options.py is included in catalog validation, despite dynamic label
 7. Install the resulting ZIP in a test QGIS profile, restart QGIS and review the
    Spanish Processing panel and hydrant distance selector using metre and foot CRSs.
 
+## Model workflow details
+
+EPANET inputs and outputs use JUNCTIONS, RESERVOIRS, TANKS, PIPES, PUMPS and
+VALVES. A pipe check valve is `PIPES.status = CV`; its start/end order is its
+allowed flow direction. CVPIPE is internal/legacy vocabulary, not a seventh layer.
+
+- INP export keeps the six selectors outside advanced options. Hydraulics, emitters,
+  energy, quality, reactions, calculation stability, EPANET 2.2, times and reports use family-labelled
+  advanced options. Disabled controls retain their values. Existing-model mode
+  preserves global settings, untouched objects and omitted optional properties.
+- Scratch models can load PATTERNS and CURVES from an INP definitions file.
+  References are validated; a pattern reference never invents a pattern.
+  JUNCTIONS.demand_categories holds one `demand [pattern] ; category` line per
+  additional demand definition. When populated, these are the authoritative
+  [DEMANDS] entries, as in EPANET; the junction base demand is not added again.
+- Graph processes evaluate all selected categories together. Results retain ID
+  and time in separate category tables. Merge remaps both global ID namespaces
+  and endpoints; coincident reservoirs/tanks are not automatically coalesced.
+  Only junctions with matching attributes may merge by proximity.
+- Multi-layer update operations remain in QGIS edit buffers for review/save.
+  No sequential commit across unrelated providers is presented as atomic.
+- WNT XML supports typed EPANET layers and a separate generic nodes/links mode.
+  Generic SWMM/LandXML geometry workflows are retained; a LandXML water network
+  does not imply complete EPANET hydraulic properties.
+- Pipe Sizer writes .pro/.psr (three catalog columns); PPNO writes .ext/.cat
+  (four columns including price). Both validate actual INP category membership
+  and preserve zero pressure. Extended-period Pipe Sizer exports omit fire
+  scenarios and use the peak-pressure constraint; steady-state exports support
+  fire_flow_1/fire_flow_2 aliases and optional fire-pressure fallback.
+- Saved two-layer INP callers have an explicit type/property adapter. Canonical
+  and contradictory legacy inputs are rejected. New category outputs use
+  OUTPUT_JUNCTIONS, OUTPUT_PIPES, etc.; saved models must reconnect output names.
+
+The EPANET 2.2 group contains DDA/PDA, minimum and required pressure, pressure
+exponent, HEADERROR and FLOWCHANGE together; these controls are disabled for 2.0.
+Hydraulic result reuse/save, additional convergence trials, report element IDs,
+and a report-variable table (YES/NO, precision, BELOW/ABOVE limits) are available.
+Blank table cells retain engine defaults. External file references are written
+to the INP; the exporter does not execute them or create hydraulic result files.
+Emitter coefficients, initial quality, sources, tank mixing and individual pump
+energy settings are layer attributes, not fictitious global options.
+New rule/control editing is not a form parameter. Existing INP sections are retained; this exporter is not a reversible
+text editor and does not promise byte-identical comments or whitespace.
+EPANET 2.2 directives follow the [official EPA INP reference](https://usepa.github.io/EPANET2.2/input_keywords.html)
+and [analysis options](https://usepa.github.io/EPANET2.2/8_analyzing_network.html).
+In QGIS, expand Advanced parameters and select Create EPANET model from scratch
+to edit these options. An installed plugin showing only NODES/LINKS is an older
+copy, even if its metadata reports a current version; install the new ZIP and restart QGIS.
+
+Release checks: run `python -m pytest -q` with QGIS Python. Set
+`WNT_EPANET_LIBRARY` to an external toolkit to enable the four native
+engine acceptance cases. Build with `python packaging/package_wnt.py`.
+No EPANET library or private project is bundled.
+
 HIDRONEXO (opensource@hidronexo.com)
 
 ===
@@ -198,57 +252,3 @@ El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins.
 `Red desde líneas` carga sus seis estilos QML editables desde `wnt/styles/` dentro de la carpeta del plugin instalado. Modifica esos archivos para cambiar el aspecto de las capas creadas después. El registro del proceso muestra la ruta completa de la carpeta.
 
 HIDRONEXO (opensource@hidronexo.com)
-
-## Version 1.6.0 model workflows
-
-EPANET inputs and outputs use JUNCTIONS, RESERVOIRS, TANKS, PIPES, PUMPS and
-VALVES. A pipe check valve is `PIPES.status = CV`; its start/end order is its
-allowed flow direction. CVPIPE is internal/legacy vocabulary, not a seventh layer.
-
-- INP export keeps the six selectors outside advanced options. Hydraulics, emitters,
-  energy, quality, reactions, calculation stability, EPANET 2.2, times and reports use family-labelled
-  advanced options. Disabled controls retain their values. Existing-model mode
-  preserves global settings, untouched objects and omitted optional properties.
-- Scratch models can load PATTERNS and CURVES from an INP definitions file.
-  References are validated; a pattern reference never invents a pattern.
-  JUNCTIONS.demand_categories holds one `demand [pattern] ; category` line per
-  additional demand definition. When populated, these are the authoritative
-  [DEMANDS] entries, as in EPANET; the junction base demand is not added again.
-- Graph processes evaluate all selected categories together. Results retain ID
-  and time in separate category tables. Merge remaps both global ID namespaces
-  and endpoints; coincident reservoirs/tanks are not automatically coalesced.
-  Only junctions with matching attributes may merge by proximity.
-- Multi-layer update operations remain in QGIS edit buffers for review/save.
-  No sequential commit across unrelated providers is presented as atomic.
-- WNT XML supports typed EPANET layers and a separate generic nodes/links mode.
-  Generic SWMM/LandXML geometry workflows are retained; a LandXML water network
-  does not imply complete EPANET hydraulic properties.
-- Pipe Sizer writes .pro/.psr (three catalog columns); PPNO writes .ext/.cat
-  (four columns including price). Both validate actual INP category membership
-  and preserve zero pressure. Extended-period Pipe Sizer exports omit fire
-  scenarios and use the peak-pressure constraint; steady-state exports support
-  fire_flow_1/fire_flow_2 aliases and optional fire-pressure fallback.
-- Saved two-layer INP callers have an explicit type/property adapter. Canonical
-  and contradictory legacy inputs are rejected. New category outputs use
-  OUTPUT_JUNCTIONS, OUTPUT_PIPES, etc.; saved models must reconnect output names.
-
-The EPANET 2.2 group contains DDA/PDA, minimum and required pressure, pressure
-exponent, HEADERROR and FLOWCHANGE together; these controls are disabled for 2.0.
-Hydraulic result reuse/save, additional convergence trials, report element IDs,
-and a report-variable table (YES/NO, precision, BELOW/ABOVE limits) are available.
-Blank table cells retain engine defaults. External file references are written
-to the INP; the exporter does not execute them or create hydraulic result files.
-Emitter coefficients, initial quality, sources, tank mixing and individual pump
-energy settings are layer attributes, not fictitious global options.
-New rule/control editing is not a form parameter. Existing INP sections are retained; this exporter is not a reversible
-text editor and does not promise byte-identical comments or whitespace.
-EPANET 2.2 directives follow the [official EPA INP reference](https://usepa.github.io/EPANET2.2/input_keywords.html)
-and [analysis options](https://usepa.github.io/EPANET2.2/8_analyzing_network.html).
-In QGIS, expand Advanced parameters and select Create EPANET model from scratch
-to edit these options. An installed plugin showing only NODES/LINKS is an older
-copy, even if its metadata says 1.6.0; install the new ZIP and restart QGIS.
-
-Release checks: run `python -m pytest -q` with QGIS Python. Set
-`WNT_EPANET_LIBRARY` to an external toolkit to enable the four native
-engine acceptance cases. Build with `python packaging/package_wnt.py`.
-No EPANET library or private project is bundled.
