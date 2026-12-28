@@ -1,12 +1,13 @@
 """Route generated model features into category-specific Processing outputs."""
 
+from pathlib import Path
+
 from qgis.core import (
-    Qgis, QgsFeature, QgsFields, QgsLineSymbol, QgsMarkerLineSymbolLayer, QgsMarkerSymbol,
-    QgsProcessingException, QgsProcessingParameterFeatureSink, QgsProcessingUtils,
-    QgsSingleSymbolRenderer,
+    QgsFeature, QgsFields, QgsProcessingException, QgsProcessingParameterFeatureSink,
+    QgsProcessingUtils,
 )
 from .base import field_index, qfield
-from ..utils.utils_epanet_model import LAYER_SCHEMAS, NODE_SECTIONS
+from ..utils.utils_epanet_model import LAYER_SCHEMAS
 
 
 NODE_TYPES = {'JUNCTION': 'JUNCTIONS', 'RESERVOIR': 'RESERVOIRS', 'TANK': 'TANKS'}
@@ -97,36 +98,21 @@ def create_sinks(algorithm, parameters, context, fields, geometry, crs, point, c
     return CategorySink(sinks, fields, point, epanet_schema), outputs
 
 
-_CATEGORY_COLORS = {
-    'JUNCTIONS': '#254D78', 'RESERVOIRS': '#168B9D', 'TANKS': '#297649',
-    'PIPES': '#3677B9', 'PUMPS': '#CC671B', 'VALVES': '#764E9C',
-}
-
-_CATEGORY_MARKERS = {
-    'JUNCTIONS': 'circle', 'RESERVOIRS': 'square', 'TANKS': 'hexagon',
-    'PUMPS': 'triangle', 'VALVES': 'diamond',
+STYLE_DIRECTORY = Path(__file__).resolve().parents[1] / 'styles'
+STYLE_FILES = {
+    'JUNCTIONS': 'Junction.qml', 'RESERVOIRS': 'Reservoir.qml',
+    'TANKS': 'Tank.qml', 'PIPES': 'Pipe.qml',
+    'PUMPS': 'Pump.qml', 'VALVES': 'Valve.qml',
 }
 
 
 def _apply_category_style(layer, category):
-    color = _CATEGORY_COLORS[category]
-    if category in NODE_SECTIONS:
-        symbol = QgsMarkerSymbol.createSimple({
-            'name': _CATEGORY_MARKERS[category], 'color': color,
-            'outline_color': '#FFFFFF', 'outline_width': '0.25',
-            'size': '2.5' if category == 'JUNCTIONS' else '3.8',
-        })
-    else:
-        symbol = QgsLineSymbol.createSimple({'line_color': color, 'line_width': '0.45'})
-        if category in _CATEGORY_MARKERS:
-            marker_line = QgsMarkerLineSymbolLayer()
-            marker_line.setPlacements(Qgis.MarkerLinePlacement.CentralPoint)
-            marker_line.setSubSymbol(QgsMarkerSymbol.createSimple({
-                'name': _CATEGORY_MARKERS[category], 'color': color,
-                'outline_color': '#FFFFFF', 'outline_width': '0.25', 'size': '3.8',
-            }))
-            symbol.appendSymbolLayer(marker_line)
-    layer.setRenderer(QgsSingleSymbolRenderer(symbol))
+    style_path = STYLE_DIRECTORY / STYLE_FILES[category]
+    if not style_path.is_file():
+        raise QgsProcessingException(f'Missing WNT style: {style_path}')
+    message, loaded = layer.loadNamedStyle(str(style_path))
+    if not loaded:
+        raise QgsProcessingException(f'Cannot load WNT style {style_path}: {message}')
     layer.triggerRepaint()
 
 

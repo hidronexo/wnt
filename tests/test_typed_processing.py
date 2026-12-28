@@ -8,6 +8,7 @@ from .utilities import get_qgis_app
 from wnt.processes.wnt_node_degrees import NodeDegreesAlgorithm
 from wnt.processes.wnt_classify import ClassifyAlgorithm
 from wnt.processes.wnt_network_from_lines import NetworkFromLinesAlgorithm
+from wnt.processes.category_sinks import STYLE_DIRECTORY, STYLE_FILES
 from wnt.processes.wnt_merge_networks import MergeNetworksAlgorithm
 from wnt.processes.wnt_network_to_xml import NetworkToXmlAlgorithm
 from wnt.processes.wnt_network_from_xml import NetworkFromXmlAlgorithm
@@ -81,6 +82,12 @@ def test_builder_categorizes_cv_pump_and_valve_without_generic_outputs():
     assert pipe['status'] == 'CV'
     assert context.getMapLayer(result['OUTPUT_PUMPS']).featureCount() == 1
     assert context.getMapLayer(result['OUTPUT_VALVES']).featureCount() == 1
+    for category, filename in STYLE_FILES.items():
+        geometry = 'Point' if category in ('JUNCTIONS', 'RESERVOIRS', 'TANKS') else 'LineString'
+        expected = QgsVectorLayer(geometry + '?crs=EPSG:25830', category, 'memory')
+        assert expected.loadNamedStyle(str(STYLE_DIRECTORY / filename))[1]
+        actual = context.getMapLayer(result['OUTPUT_' + category])
+        assert actual.renderer().dump() == expected.renderer().dump()
 
 
 def test_merge_keeps_reservoir_and_junction_at_same_position_and_remaps_ids():
