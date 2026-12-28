@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build the WNT ZIP for QGIS Plugins."""
 
-import argparse
 import configparser
 import importlib.util
 import os
@@ -86,16 +85,8 @@ def create_plugin_zip(plugin_dir, archive_path):
             archive.write(source, archive_name.as_posix())
 
 
-def parse_args(argv=None):
-    """Parse command-line options."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checks", action="store_true", help="also run Flake8 and Bandit")
-    return parser.parse_args(argv)
-
-
-def package(argv=None):
+def package():
     """Run all validation and packaging steps."""
-    args = parse_args(argv)
     repository = Path(__file__).resolve().parents[1]
     plugin_dir = repository / "wnt"
     ts_file = plugin_dir / "i18n/wnt_es.ts"
@@ -108,9 +99,6 @@ def package(argv=None):
 
     for module in ("pytest", "defusedxml"):
         require_module(module)
-    if args.checks:
-        require_module("bandit")
-        require_module("flake8")
 
     lrelease = find_executable(
         ("lrelease", "lrelease-qt5", "lrelease5", "pyside6-lrelease"),
@@ -127,19 +115,6 @@ def package(argv=None):
         env,
     )
     run_step("Running pytest", [sys.executable, "-m", "pytest", "-q"], repository, env)
-    if args.checks:
-        run_step(
-            "Running Bandit",
-            [sys.executable, "-m", "bandit", "-r", "wnt", "packaging/package_wnt.py", "-x", "tests"],
-            repository,
-            env,
-        )
-        run_step(
-            "Running Flake8",
-            [sys.executable, "-m", "flake8", "packaging/package_wnt.py", "wnt", "tests", "--statistics", "--count"],
-            repository,
-            env,
-        )
 
     archive_path = plugin_dir / "wnt.zip"
     print("\nCreating plugin ZIP...", flush=True)

@@ -78,7 +78,7 @@ python -m pip install -r packaging/requirements.txt
 python packaging/package_wnt.py
 ```
 
-The command writes `wnt/wnt.zip` for manual upload to QGIS Plugins. Install `flake8` and `bandit` to use `--checks`.
+The command writes `wnt/wnt.zip` for manual upload to QGIS Plugins.
 
 ### Translation review
 
@@ -191,7 +191,7 @@ python -m pip install -r packaging/requirements.txt
 python packaging/package_wnt.py
 ```
 
-El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins. Para usar `--checks`, instala `flake8` y `bandit`.
+El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins.
 
 HIDRONEXO (opensource@hidronexo.com)
 
