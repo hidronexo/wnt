@@ -1839,5 +1839,13 @@
             <source>Network junction layer where demands connect</source>
             <translation>Capa de nudos de la red donde se conectan las demandas</translation>
         </message>
+        <message>
+            <source>&lt;p&gt;The six editable QML styles are in &lt;code&gt;wnt/styles/&lt;/code&gt; inside the installed plugin folder. Changes apply to newly created layers.&lt;/p&gt;</source>
+            <translation>&lt;p&gt;Los seis estilos QML editables se encuentran en &lt;code&gt;wnt/styles/&lt;/code&gt; dentro de la carpeta del plugin instalado. Los cambios se aplican a las capas creadas posteriormente.&lt;/p&gt;</translation>
+        </message>
+        <message>
+            <source>Editable QML styles folder</source>
+            <translation>Carpeta de estilos QML editables</translation>
+        </message>
     </context>
 </TS>

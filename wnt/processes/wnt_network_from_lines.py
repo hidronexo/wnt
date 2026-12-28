@@ -23,7 +23,7 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterString,
                        QgsProject)
 from .base import WntProcessingAlgorithm, require_projected_crs, set_output_layer_name
-from .category_sinks import create_sinks, style_category_output
+from .category_sinks import STYLE_DIRECTORY, create_sinks, style_category_output
 from ..utils.utils_epanet_model import LINK_SECTIONS, NODE_SECTIONS, PHYSICAL_SECTIONS
 from .widgets import ElevationSourceWidgetWrapper, LandXmlSurfaceWidgetWrapper
 from ..utils import utils_core as tools
@@ -139,7 +139,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
 <li>Multipart geometries are split into individual output links.</li>
 </ul>
 <p>Looped lines are rejected.</p>
-        ''')
+        ''') + self.tr('<p>The six editable QML styles are in <code>wnt/styles/</code> inside the installed plugin folder. Changes apply to newly created layers.</p>')
 
     def initAlgorithm(self, config=None):
         """
@@ -584,6 +584,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
 
         info(feedback, "Output nodes", len(nodes))
         info(feedback, "Output links", len(links))
+        info(feedback, self.tr('Editable QML styles folder'), STYLE_DIRECTORY)
         finish(feedback)
         feedback.setProgress(100)
 

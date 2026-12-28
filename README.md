@@ -80,6 +80,8 @@ python packaging/package_wnt.py
 
 The command writes `wnt/wnt.zip` for manual upload to QGIS Plugins.
 
+`Network from lines` loads its six editable QML styles from `wnt/styles/` in the installed plugin folder. Edit those files to change the appearance of layers created afterward. The Processing log displays the full folder path.
+
 ### Translation review
 
 The English source strings and Spanish Qt catalog use the shared
@@ -192,6 +194,8 @@ python packaging/package_wnt.py
 ```
 
 El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins.
+
+`Red desde líneas` carga sus seis estilos QML editables desde `wnt/styles/` dentro de la carpeta del plugin instalado. Modifica esos archivos para cambiar el aspecto de las capas creadas después. El registro del proceso muestra la ruta completa de la carpeta.
 
 HIDRONEXO (opensource@hidronexo.com)
 
