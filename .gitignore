@@ -6,10 +6,9 @@ __pycache__/
 .pytest-tmp/
 
 # Local tooling and IDE state
-.pylint.d/
 .vscode/
 
-# Plugin Builder / local deployment artifacts
+# Generated plugin ZIP
 wnt.zip
 
 # Local QGIS/plugin auxiliary folders
@@ -17,9 +16,6 @@ help/
 
 # Local EPANET toolkit configuration
 toolkit.ini
-
-# Local platform wrappers
-package_wnt.bat
 
 .build-tools/
 .qgis-check*/
