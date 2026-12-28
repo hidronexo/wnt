@@ -10,7 +10,9 @@ from package_wnt import PackageError, create_plugin_zip
 def test_create_plugin_zip_uses_configured_files_and_plugin_root(tmp_path):
     plugin_dir = tmp_path / "source"
     plugin_dir.mkdir()
-    (plugin_dir / "pb_tool.cfg").write_text(
+    packaging = tmp_path / "packaging"
+    packaging.mkdir()
+    (packaging / "plugin_files.cfg").write_text(
         """[plugin]
 name: wnt
 [files]
@@ -25,6 +27,7 @@ extra_dirs: processes
     )
     (plugin_dir / "__init__.py").write_text("", encoding="utf-8")
     (plugin_dir / "metadata.txt").write_text("name=wnt\n", encoding="utf-8")
+    (tmp_path / "LICENSE").write_bytes(b"license text\n")
     processes = plugin_dir / "processes"
     processes.mkdir()
     (processes / "algorithm.py").write_text("VALUE = 1\n", encoding="utf-8")
@@ -37,16 +40,20 @@ extra_dirs: processes
 
     with zipfile.ZipFile(archive_path) as archive:
         assert archive.namelist() == [
+            "wnt/LICENSE",
             "wnt/__init__.py",
             "wnt/metadata.txt",
             "wnt/processes/algorithm.py",
         ]
+        assert archive.read("wnt/LICENSE") == b"license text\n"
 
 
 def test_create_plugin_zip_rejects_missing_configured_file(tmp_path):
     plugin_dir = tmp_path / "source"
     plugin_dir.mkdir()
-    (plugin_dir / "pb_tool.cfg").write_text(
+    packaging = tmp_path / "packaging"
+    packaging.mkdir()
+    (packaging / "plugin_files.cfg").write_text(
         """[plugin]
 name: wnt
 [files]
