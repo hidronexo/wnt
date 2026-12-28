@@ -124,7 +124,12 @@ def test_typed_xml_preserves_cv_direction_and_categories(tmp_path):
     output = str(tmp_path / 'network.xml')
     exporter.processAlgorithm({'INPUT_JUNCTIONS': layer(True, [['J']]),
                                'INPUT_RESERVOIRS': layer(True, [['R']]),
-                               'INPUT_PIPES': source, 'OUTPUT': output}, context, QgsProcessingFeedback())
+                               'INPUT_TANKS': layer(True, []),
+                               'INPUT_PIPES': source, 'INPUT_NODES': None,
+                               'INPUT_PUMPS': layer(False, []),
+                               'INPUT_VALVES': layer(False, []),
+                               'INPUT_LINES': None, 'LAYER_INPUT_MODE': 0,
+                               'OUTPUT': output}, context, QgsProcessingFeedback())
     importer = NetworkFromXmlAlgorithm()
     importer.initAlgorithm()
     result = importer.processAlgorithm({'INPUT': output}, context, QgsProcessingFeedback())
