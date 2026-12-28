@@ -16,15 +16,3 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/hidronexo/wnt"
 "Bug Tracker" = "https://github.com/hidronexo/wnt/issues"
-
-[tool.commitizen]
-name = "cz_conventional_commits"
-version_provider = "pep621"
-version_files = ["wnt/metadata.txt:^version="]
-tag_format = "v$version"
-major_version_zero = false
-update_changelog_on_bump = false
-
-[tool.mypy]
-python_version = "3.11"
-ignore_missing_imports = true

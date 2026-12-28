@@ -14,14 +14,13 @@ Each bullet below is a WNT Processing algorithm. The text after the algorithm na
 
 Available process:
 
-- `Network from lines` - Builds EPANET-style node and link layers from CAD/GIS line features. It supports multipart lines, endpoint merging by tolerance, node elevations from zero values, line Z values, DEM rasters or one selected LandXML TIN surface, and optional node degree/topology fields.
+- `Network from lines` - Creates six EPANET layers from GIS lines, with default styles and recalculated pipe lengths. Reservoir and tank layers start empty.
 
 ### Demand
 
 Available processes:
 
 - `Assign demand` - Assigns one or more demand fields from source features to the nearest network nodes and creates assignment lines.
-- `Connect by distance` - Connects source and target features by nearest distance, with optional limits for number of connections and maximum distance.
 - `Update assignment` - Recalculates demand assignments after manually editing assignment lines.
 
 ### Export
@@ -72,13 +71,14 @@ Available processes:
 
 ## Packaging
 
-Use a Python development environment with `pytest`, `defusedxml`, `bandit`, `flake8` and `pb_tool` installed, and Qt’s `lrelease` on PATH. From the repository root:
+Use a Python environment with Qt’s `lrelease` on PATH. From the repository root:
 
 ```bash
-python packaging/package_wnt.py --skip-deploy
+python -m pip install -r packaging/requirements.txt
+python packaging/package_wnt.py
 ```
 
-The command writes `wnt/wnt.zip`.
+The command writes `wnt/wnt.zip` for manual upload to QGIS Plugins. Install `flake8` and `bandit` to use `--checks`.
 
 ### Translation review
 
@@ -104,7 +104,7 @@ utils_epanet_options.py is included in catalog validation, despite dynamic label
 5. In the QGIS Python environment, run `python -m pytest -q`. The revision tests
    require the compiled catalog to match every active source catalog entry and
    exercise all registered process names and groups.
-6. Run `python packaging/package_wnt.py --skip-deploy`. Packaging validates and recompiles
+6. Run `python packaging/package_wnt.py`. Packaging validates and recompiles
    translations before testing. Commit both TS and QM with the plugin changes.
 7. Install the resulting ZIP in a test QGIS profile, restart QGIS and review the
    Spanish Processing panel and hydrant distance selector using metre and foot CRSs.
@@ -127,15 +127,14 @@ Cada viñeta siguiente es un algoritmo de WNT en Processing. El texto posterior 
 
 Proceso disponible:
 
-- `Red desde líneas` - Genera capas de nudos y elementos lineales con estructura EPANET a partir de líneas CAD/GIS. Soporta líneas multipart, fusión de extremos por tolerancia, elevaciones de nudo desde valores cero, valores Z de línea, rásteres MDE o una superficie TIN LandXML seleccionada, y campos opcionales de grado/topología.
+- `Red desde líneas` - Crea seis capas EPANET con simbología por defecto y recalcula la longitud de las tuberías. Los embalses y depósitos se generan vacíos.
 
 ### Demanda
 
 Procesos disponibles:
 
 - `Asignar demanda` - Asigna uno o varios campos de demanda desde entidades de origen a los nudos de red más cercanos y crea líneas de asignación.
-- `Conectar por distancia` - Conecta entidades de origen y destino por distancia mínima, con límites opcionales de número de conexiones y distancia máxima.
-- `Actualizar asignación` - Recalcula asignaciones de demanda después de editar manualmente las líneas de asignación.
+- `Recomponer demanda` - Recalcula la demanda y el número de asignaciones al mover, añadir o eliminar conexiones.
 
 ### Exportar
 
@@ -185,11 +184,14 @@ Procesos disponibles:
 
 ## Empaquetado
 
-Desde la raíz del repositorio, usa un entorno Python con `pytest`, `defusedxml`, `bandit`, `flake8` y `pb_tool`, y con `lrelease` de Qt en PATH:
+Desde la raíz del repositorio, usa un entorno Python con `lrelease` de Qt en PATH:
 
 ```bash
-python packaging/package_wnt.py --skip-deploy
+python -m pip install -r packaging/requirements.txt
+python packaging/package_wnt.py
 ```
+
+El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins. Para usar `--checks`, instala `flake8` y `bandit`.
 
 HIDRONEXO (opensource@hidronexo.com)
 
@@ -244,5 +246,5 @@ copy, even if its metadata says 1.6.0; install the new ZIP and restart QGIS.
 
 Release checks: run `python -m pytest -q` with QGIS Python. Set
 `WNT_EPANET_LIBRARY` to an external toolkit to enable the four native
-engine acceptance cases. Build with `python packaging/package_wnt.py --skip-deploy`.
+engine acceptance cases. Build with `python packaging/package_wnt.py`.
 No EPANET library or private project is bundled.

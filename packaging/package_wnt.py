@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate, deploy, and package the WNT QGIS plugin."""
+"""Build the WNT ZIP for QGIS Plugins."""
 
 import argparse
 import configparser
@@ -48,18 +48,11 @@ def run_step(label, command, cwd, env):
     subprocess.run(command, cwd=cwd, env=env, check=True)  # nosec B603
 
 
-def executable_locations():
-    """Return platform-specific fallback locations for packaging tools."""
+def lrelease_locations():
+    """Return platform-specific fallback locations for lrelease."""
     prefix = Path(sys.prefix)
-    bin_dir = prefix / ("Scripts" if os.name == "nt" else "bin")
     qt_bin_dir = prefix / ("Library/bin" if os.name == "nt" else "bin")
-
-    pb_tool = [bin_dir / "pb_tool.exe", bin_dir / "pb_tool"]
-    lrelease = [
-        qt_bin_dir / "lrelease.exe",
-        qt_bin_dir / "lrelease",
-    ]
-    return pb_tool, lrelease
+    return [qt_bin_dir / "lrelease.exe", qt_bin_dir / "lrelease"]
 
 
 def create_plugin_zip(plugin_dir, archive_path):
@@ -96,11 +89,7 @@ def create_plugin_zip(plugin_dir, archive_path):
 def parse_args(argv=None):
     """Parse command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--skip-deploy",
-        action="store_true",
-        help="create the ZIP without deploying the plugin to the local QGIS profile",
-    )
+    parser.add_argument("--checks", action="store_true", help="also run Flake8 and Bandit")
     return parser.parse_args(argv)
 
 
@@ -117,14 +106,15 @@ def package(argv=None):
     if not ts_file.is_file():
         raise PackageError(f"Translation catalog not found: {ts_file}")
 
-    for module in ("pytest", "bandit", "flake8", "defusedxml", "pb_tool"):
+    for module in ("pytest", "defusedxml"):
         require_module(module)
+    if args.checks:
+        require_module("bandit")
+        require_module("flake8")
 
-    _, lrelease_paths = executable_locations()
-    pb_command = [sys.executable, "-c", "from pb_tool.pb_tool import cli; cli()"]
     lrelease = find_executable(
         ("lrelease", "lrelease-qt5", "lrelease5", "pyside6-lrelease"),
-        lrelease_paths,
+        lrelease_locations(),
     )
     env = os.environ.copy()
 
@@ -137,22 +127,19 @@ def package(argv=None):
         env,
     )
     run_step("Running pytest", [sys.executable, "-m", "pytest", "-q"], repository, env)
-    run_step(
-        "Running Bandit",
-        [sys.executable, "-m", "bandit", "-r", "wnt", "packaging/package_wnt.py", "-x", "tests"],
-        repository,
-        env,
-    )
-    run_step(
-        "Running Flake8",
-        [sys.executable, "-m", "flake8", "packaging/package_wnt.py", "wnt", "tests", "--statistics", "--count"],
-        repository,
-        env,
-    )
-    run_step("Validating pb_tool configuration", pb_command + ["validate"], plugin_dir, env)
-
-    if not args.skip_deploy:
-        run_step("Deploying plugin", pb_command + ["deploy", "-y"], plugin_dir, env)
+    if args.checks:
+        run_step(
+            "Running Bandit",
+            [sys.executable, "-m", "bandit", "-r", "wnt", "packaging/package_wnt.py", "-x", "tests"],
+            repository,
+            env,
+        )
+        run_step(
+            "Running Flake8",
+            [sys.executable, "-m", "flake8", "packaging/package_wnt.py", "wnt", "tests", "--statistics", "--count"],
+            repository,
+            env,
+        )
 
     archive_path = plugin_dir / "wnt.zip"
     print("\nCreating plugin ZIP...", flush=True)
