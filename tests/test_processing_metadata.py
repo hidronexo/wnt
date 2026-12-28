@@ -4,7 +4,6 @@ import pytest
 
 pytest.importorskip("qgis")
 
-from qgis.core import QgsProcessingParameterDefinition, QgsUnitTypes
 from processing.gui.algorithm_widget import AlgorithmWidget
 from qgis.core import Qgis
 

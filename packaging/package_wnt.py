@@ -107,7 +107,7 @@ def parse_args(argv=None):
 def package(argv=None):
     """Run all validation and packaging steps."""
     args = parse_args(argv)
-    repository = Path(__file__).resolve().parent
+    repository = Path(__file__).resolve().parents[1]
     plugin_dir = repository / "wnt"
     ts_file = plugin_dir / "i18n/wnt_es.ts"
     qm_file = plugin_dir / "i18n/wnt_es.qm"
@@ -129,7 +129,7 @@ def package(argv=None):
     env = os.environ.copy()
 
     run_step("Checking translations",
-             [sys.executable, "translation_catalog.py", "--check"], repository, env)
+             [sys.executable, "packaging/translation_catalog.py", "--check"], repository, env)
     run_step(
         "Compiling translations",
         [str(lrelease), str(ts_file), "-qm", str(qm_file)],
@@ -139,13 +139,13 @@ def package(argv=None):
     run_step("Running pytest", [sys.executable, "-m", "pytest", "-q"], repository, env)
     run_step(
         "Running Bandit",
-        [sys.executable, "-m", "bandit", "-r", "wnt", "package_wnt.py", "-x", "tests"],
+        [sys.executable, "-m", "bandit", "-r", "wnt", "packaging/package_wnt.py", "-x", "tests"],
         repository,
         env,
     )
     run_step(
         "Running Flake8",
-        [sys.executable, "-m", "flake8", "package_wnt.py", "wnt", "tests", "--statistics", "--count"],
+        [sys.executable, "-m", "flake8", "packaging/package_wnt.py", "wnt", "tests", "--statistics", "--count"],
         repository,
         env,
     )

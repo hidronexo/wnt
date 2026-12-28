@@ -17,24 +17,6 @@ classifiers = [
 Homepage = "https://github.com/hidronexo/wnt"
 "Bug Tracker" = "https://github.com/hidronexo/wnt/issues"
 
-[tool.pixi.workspace]
-channels = ["conda-forge"]
-platforms = ["win-64"]
-
-[tool.pixi.dependencies]
-python = ">=3.11,<3.14"
-defusedxml = "*"
-pytest = "*"
-flake8 = "*"
-mypy = ">=1.11,<2"
-commitizen = "*"
-
-[tool.pixi.tasks]
-test = "pytest -q -m \"not qgis\" -p no:cacheprovider --basetemp=.pixi/pytest-tmp"
-lint = "flake8 wnt tests"
-typecheck = "mypy wnt"
-release = "cz bump"
-
 [tool.commitizen]
 name = "cz_conventional_commits"
 version_provider = "pep621"

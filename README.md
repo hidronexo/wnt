@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/wnt.png" width="345" height="293" title="WNT Logo"></p>
+<p align="center"><img src=".github/assets/wnt.png" width="345" height="293" title="WNT Logo"></p>
 
 # Water Network Tools (WNT)
 
@@ -72,11 +72,42 @@ Available processes:
 
 ## Packaging
 
-Run from an activated development environment:
+Use a Python development environment with `pytest`, `defusedxml`, `bandit`, `flake8` and `pb_tool` installed, and Qt’s `lrelease` on PATH. From the repository root:
 
 ```bash
-python package_wnt.py
+python packaging/package_wnt.py --skip-deploy
 ```
+
+The command writes `wnt/wnt.zip`.
+
+### Translation review
+
+The English source strings and Spanish Qt catalog use the shared
+`WaterNetworkTools` context. Keep algorithm IDs unchanged. Use infinitives for
+actions, `Importar`/`Exportar` for file transfers, `cota` for node elevation,
+and retain EPANET, PPNO, Pipe Sizer, XML and file extensions.
+
+Use nudos (JUNCTIONS), embalses (RESERVOIRS), depósitos
+(TANKS), tuberías (PIPES), bombas (PUMPS) and válvulas (VALVES). Use the same nudos/aristas terminology for generic graphs; generic geometry links are elementos lineales.
+Distinguish cota, altura piezométrica and presión. The option inventory in
+utils_epanet_options.py is included in catalog validation, despite dynamic labels.
+
+1. Run `python packaging/translation_catalog.py --update` after changing UI text. It adds
+   missing literal `tr()` strings as unfinished, preserving existing translations.
+   Dynamic strings (option lists and exception messages) require explicit review;
+   existing entries are retained for that reason. Never automatically translate them.
+2. Review all changed names, groups, parameters and help in `wnt/i18n/wnt_es.ts`.
+   Complete new translations and remove their `unfinished` attribute. Review obsolete
+   strings manually, including dynamically translated strings, before removing them.
+3. Run `python packaging/translation_catalog.py --check`. CI runs this without QGIS.
+4. Compile with Qt `lrelease wnt/i18n/wnt_es.ts -qm wnt/i18n/wnt_es.qm`.
+5. In the QGIS Python environment, run `python -m pytest -q`. The revision tests
+   require the compiled catalog to match every active source catalog entry and
+   exercise all registered process names and groups.
+6. Run `python packaging/package_wnt.py --skip-deploy`. Packaging validates and recompiles
+   translations before testing. Commit both TS and QM with the plugin changes.
+7. Install the resulting ZIP in a test QGIS profile, restart QGIS and review the
+   Spanish Processing panel and hydrant distance selector using metre and foot CRSs.
 
 HIDRONEXO (opensource@hidronexo.com)
 
@@ -154,10 +185,10 @@ Procesos disponibles:
 
 ## Empaquetado
 
-Ejecutar desde un entorno de desarrollo activo:
+Desde la raíz del repositorio, usa un entorno Python con `pytest`, `defusedxml`, `bandit`, `flake8` y `pb_tool`, y con `lrelease` de Qt en PATH:
 
 ```bash
-python package_wnt.py
+python packaging/package_wnt.py --skip-deploy
 ```
 
 HIDRONEXO (opensource@hidronexo.com)
@@ -211,8 +242,7 @@ In QGIS, expand Advanced parameters and select Create EPANET model from scratch
 to edit these options. An installed plugin showing only NODES/LINKS is an older
 copy, even if its metadata says 1.6.0; install the new ZIP and restart QGIS.
 
-Release checks: use Pixi test/lint/typecheck; run QGIS-marked tests with QGIS
-Python. Set WNT_EPANET_LIBRARY to an external toolkit to enable the four native
-engine acceptance cases. Build with `python package_wnt.py --skip-deploy` and
-run `verify_qgis_package.py wnt/wnt.zip` using QGIS Python (Processing plugins
-must be on its module path). No EPANET library or private project is bundled.
+Release checks: run `python -m pytest -q` with QGIS Python. Set
+`WNT_EPANET_LIBRARY` to an external toolkit to enable the four native
+engine acceptance cases. Build with `python packaging/package_wnt.py --skip-deploy`.
+No EPANET library or private project is bundled.
