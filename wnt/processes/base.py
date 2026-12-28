@@ -367,8 +367,8 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
     def parameterAsSource(self, parameters, name, context):
         aliases = {'INPUT_JUNCTIONS': 'INPUT_NODES', 'INPUT_PIPES': 'INPUT_LINES'}
         legacy = aliases.get(name)
-        if legacy and legacy in parameters:
-            if name in parameters and parameters[name] != parameters[legacy]:
+        if legacy and parameters.get(legacy) is not None:
+            if parameters.get(name) is not None and parameters[name] != parameters[legacy]:
                 raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + name)
             parameters = dict(parameters)
             parameters[name] = parameters[legacy]
