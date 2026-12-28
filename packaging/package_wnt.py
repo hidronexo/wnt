@@ -55,9 +55,13 @@ def lrelease_locations():
 
 
 def create_plugin_zip(plugin_dir, archive_path):
-    """Create a QGIS plugin archive from the files declared in pb_tool.cfg."""
+    """Create a QGIS plugin archive from the packaging manifest."""
+    repository = plugin_dir.parent
+    manifest = repository / "packaging/plugin_files.cfg"
+    if not manifest.is_file():
+        raise PackageError(f"Plugin manifest not found: {manifest}")
     config = configparser.ConfigParser(interpolation=None)
-    config.read(plugin_dir / "pb_tool.cfg", encoding="utf-8")
+    config.read(manifest, encoding="utf-8")
     plugin_name = config.get("plugin", "name")
     file_options = ("python_files", "main_dialog", "compiled_ui_files", "resource_files", "extras")
     configured_files = []
@@ -80,6 +84,11 @@ def create_plugin_zip(plugin_dir, archive_path):
                 continue
             entries.append((source, Path(plugin_name) / source.relative_to(plugin_dir)))
 
+    license_path = repository / "LICENSE"
+    if not license_path.is_file():
+        raise PackageError(f"Plugin license not found: {license_path}")
+    entries.append((license_path, Path(plugin_name) / "LICENSE"))
+
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for source, archive_name in sorted(entries, key=lambda entry: entry[1].as_posix()):
             archive.write(source, archive_name.as_posix())
@@ -92,8 +101,9 @@ def package():
     ts_file = plugin_dir / "i18n/wnt_es.ts"
     qm_file = plugin_dir / "i18n/wnt_es.qm"
 
-    if not (plugin_dir / "pb_tool.cfg").is_file():
-        raise PackageError(f"Plugin configuration not found in {plugin_dir}")
+    manifest = repository / "packaging/plugin_files.cfg"
+    if not manifest.is_file():
+        raise PackageError(f"Plugin manifest not found: {manifest}")
     if not ts_file.is_file():
         raise PackageError(f"Translation catalog not found: {ts_file}")
 
