@@ -30,7 +30,7 @@ Available processes:
 - `Export EPANET model to INP file` - Writes an EPANET model from six typed junction, reservoir, tank, pipe, pump and valve layers. It can update an existing `.inp` while preserving its other sections, or create a new EPANET 2.0/2.2 model with editable hydraulic options.
 - `Demand to epanet scenario file (.scn)` - Writes an EPANET demand scenario from a selected node demand field.
 - `Pipe properties to EPANET scenario file (.scn)` - Writes an EPANET pipe scenario with diameter and roughness values for pipe links.
-- `Network to XML` - Writes WNT Network XML with versioned network data and preserved EPANET, SWMM, LandXML and custom property domains, or writes a LandXML 1.2 pipe-network file.
+- `Network to XML` - Exports six EPANET layer categories to WNT Network XML or a LandXML 1.2 pipe-network file.
 - `Network to Pipe Sizer data file (.pro)` - Writes Pipe Sizer input data with `[SETTINGS]`, `[PRESSURES]`, `[FIRE_SCENARIOS]` and `[PIPES]` sections, including peak/fire factors, required pressures and optional hydrant-pair fire scenarios.
 - `Network to pressure pipe optimization data file (.ext)` - Writes PPNO (`Pressurized Pipe Network Optimizer`) input data from network layers, an EPANET `.inp` model and a pipe catalog `.cat` file. See https://github.com/hidronexo/ppno.
 
@@ -132,8 +132,8 @@ allowed flow direction. CVPIPE is internal/legacy vocabulary, not a seventh laye
   Only junctions with matching attributes may merge by proximity.
 - Multi-layer update operations remain in QGIS edit buffers for review/save.
   No sequential commit across unrelated providers is presented as atomic.
-- WNT XML supports typed EPANET layers and a separate generic nodes/links mode.
-  Generic SWMM/LandXML geometry workflows are retained; a LandXML water network
+- WNT XML export uses six EPANET categories. XML import still accepts generic
+  node/link networks; a LandXML water network
   does not imply complete EPANET hydraulic properties.
 - Pipe Sizer writes .pro/.psr (three catalog columns); PPNO writes .ext/.cat
   (four columns including price). Both validate actual INP category membership
@@ -199,7 +199,7 @@ Procesos disponibles:
 - `Exportar modelo EPANET a archivo INP` - Escribe un modelo EPANET desde seis capas tipadas de nudos (JUNCTIONS), embalses (RESERVOIRS), depósitos (TANKS), tuberías (PIPES), bombas (PUMPS) y válvulas (VALVES). Puede actualizar un `.inp` existente conservando sus demás secciones o crear un modelo EPANET 2.0/2.2 nuevo con opciones hidráulicas editables.
 - `Demanda a archivo de escenario de EPANET (.scn)` - Escribe un escenario EPANET de demandas desde un campo de demanda de nudos seleccionado.
 - `Propiedades de tuberías a archivo de escenario de EPANET (.scn)` - Escribe un escenario EPANET de tuberías con valores de diámetro y rugosidad para elementos lineales de tipo tubería.
-- `Red a XML` - Escribe WNT Network XML con datos de red versionados y conserva dominios de propiedades EPANET, SWMM, LandXML y personalizados, o escribe una red de tuberías LandXML 1.2.
+- `Red a XML` - Exporta las seis categorías de capas EPANET a WNT Network XML o a un archivo de red de tuberías LandXML 1.2.
 - `Red a archivo de datos Pipe Sizer (.pro)` - Escribe datos de entrada para Pipe Sizer con secciones `[SETTINGS]`, `[PRESSURES]`, `[FIRE_SCENARIOS]` y `[PIPES]`, incluyendo factores punta/incendio, presiones requeridas y escenarios opcionales de incendio a partir de pares de hidrantes.
 - `Red a archivo de datos para optimización de tuberías a presión (.ext)` - Escribe datos de entrada para PPNO (`Pressurized Pipe Network Optimizer`) desde capas de red, un modelo EPANET `.inp` y un catálogo de tuberías `.cat`. Consulta https://github.com/hidronexo/ppno.
 

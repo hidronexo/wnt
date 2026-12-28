@@ -43,15 +43,8 @@ def parameter_rules(algorithm, name, metadata):
             rules.append(('ELEVATION_SOURCE', (2,)))
         if name in ('INPUT_LANDXML', 'SURFACE_NAME'):
             rules.append(('ELEVATION_SOURCE', (3,)))
-    if algorithm == 'network_to_xml':
-        if name in ('INPUT_NODES', 'INPUT_LINES', 'WNT_MODEL_TYPE'):
-            rules.append(('LAYER_INPUT_MODE', (1,)))
-        if name in ('INPUT_JUNCTIONS', 'INPUT_RESERVOIRS', 'INPUT_TANKS', 'INPUT_PIPES', 'INPUT_PUMPS', 'INPUT_VALVES'):
-            rules.append(('LAYER_INPUT_MODE', (0,)))
-        if name == 'WNT_MODEL_TYPE':
-            rules.append(('OUTPUT_FORMAT', (0,)))
-        if name == 'LANDXML_NETWORK_TYPE':
-            rules.append(('OUTPUT_FORMAT', (1,)))
+    if algorithm == 'network_to_xml' and name == 'LANDXML_NETWORK_TYPE':
+        rules.append(('OUTPUT_FORMAT', (1,)))
     if algorithm in ('classify', 'node_degrees', 'elevation_from_raster', 'elevation_from_tin', 'split_lines_at_points', 'validate'):
         if name.startswith('OUTPUT') and name != 'OUTPUT_MODE':
             rules.append(('OUTPUT_MODE', (0,)))
