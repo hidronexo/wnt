@@ -185,3 +185,39 @@ def test_fire_controls_follow_modified_inp_and_reject_duplicate_ids(tmp_path):
     assert not enabled(rules, values)
     model.write_text('[JUNCTIONS]\nN1 0\nN1 0\n[END]\n')
     assert not enabled(rules, values)
+
+
+def test_internal_imports_are_acyclic():
+    """Include function-local imports and the provider's dynamic algorithm list."""
+    import ast
+    from graphlib import TopologicalSorter
+    from importlib.util import resolve_name
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    modules = {
+        '.'.join(path.relative_to(root).with_suffix('').parts).removesuffix('.__init__'): path
+        for path in (root / 'wnt').rglob('*.py')
+    }
+    edges = {name: set() for name in modules}
+    for name, path in modules.items():
+        package = name if path.name == '__init__.py' else name.rpartition('.')[0]
+        for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+            if isinstance(node, ast.ImportFrom):
+                source = resolve_name('.' * node.level + (node.module or ''), package)
+                for alias in node.names:
+                    child = f'{source}.{alias.name}'
+                    target = child if child in modules else source
+                    if target in modules:
+                        edges[name].add(target)
+            elif isinstance(node, ast.Import):
+                edges[name].update(a.name for a in node.names if a.name in modules)
+            elif name == 'wnt.wnt_provider' and isinstance(node, ast.Assign):
+                if any(isinstance(t, ast.Name) and t.id == 'ALGORITHM_SPECS' for t in node.targets):
+                    for relative, _ in ast.literal_eval(node.value):
+                        target = resolve_name(relative, package)
+                        assert target in modules
+                        edges[name].add(target)
+
+    # CycleError includes the modules in the offending path.
+    tuple(TopologicalSorter(edges).static_order())
