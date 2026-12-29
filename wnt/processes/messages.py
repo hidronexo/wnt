@@ -1,8 +1,15 @@
 """Consistent Processing feedback messages."""
 
+from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProcessingException
 
 SEPARATOR = "-" * 48
+
+
+def tr(message):
+    """Translate Processing text and style inline code in HTML help."""
+    text = QCoreApplication.translate('WaterNetworkTools', message)
+    return text.replace('<code>', '<code style="color:#0057b8; font-weight:600;">')
 
 
 def start(feedback, title):

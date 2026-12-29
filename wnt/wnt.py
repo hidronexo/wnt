@@ -1,11 +1,19 @@
 """QGIS plugin bootstrap."""
 
+import os
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCoreApplication, QTranslator
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
 from qgis.core import QgsApplication
 from .wnt_provider import WaterNetworkToolsProvider
-from .i18n import _locale_prefix
+
+
+def _locale_prefix():
+    """Return the active two-letter QGIS locale prefix."""
+    locale = os.environ.get('WNT_LOCALE')
+    if not locale:
+        locale = QSettings().value('locale/userLocale', '') or QLocale.system().name()
+    return str(locale)[:2].lower()
 
 
 class WaterNetworkToolsPlugin():

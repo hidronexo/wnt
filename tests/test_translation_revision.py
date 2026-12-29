@@ -32,15 +32,14 @@ def test_all_registered_toolbox_names(monkeypatch):
     from qgis.PyQt.QtCore import QCoreApplication, QTranslator
     translator = QTranslator()
     assert translator.load(str(ROOT / 'wnt/i18n/wnt_es.qm'))
-    QCoreApplication.installTranslator(translator)
     provider = WaterNetworkToolsProvider()
     try:
         provider.loadAlgorithms()
         assert provider.algorithms()
         for algorithm in provider.algorithms():
-            monkeypatch.setenv('WNT_LOCALE', 'en')
+            QCoreApplication.removeTranslator(translator)
             name, group = algorithm.displayName(), algorithm.group()
-            monkeypatch.setenv('WNT_LOCALE', 'es')
+            QCoreApplication.installTranslator(translator)
             assert algorithm.displayName() == translator.translate('WaterNetworkTools', name)
             assert algorithm.group() == translator.translate('WaterNetworkTools', group)
     finally:

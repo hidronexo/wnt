@@ -11,8 +11,9 @@ from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
-from ..i18n import tr
-from .messages import error, finish, info, start
+
+from .messages import error, finish, info, start, tr
+
 
 class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
     """
@@ -26,8 +27,7 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
     OUTPUT = 'OUTPUT'
 
     def tr(self, message):
-        return tr(message).replace('<code>', '<code style="color:#0057b8; font-weight:600;">')
-
+        return tr(message)
 
     def createInstance(self):
         """
