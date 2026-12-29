@@ -1,16 +1,19 @@
 """Export an EPANET demand scenario file."""
 
 import io
+import json
 import math
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from qgis.core import (QgsProcessing,
                        QgsProcessingAlgorithm,
+                       QgsProcessingParameterDefinition,
                        QgsProcessingException,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
-                       QgsProcessingParameterFileDestination)
+                       QgsProcessingParameterFileDestination,
+                       QgsProcessingParameterString)
 
 from .messages import error, finish, info, start, tr
 
@@ -25,6 +28,7 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
     INPUT_NODES = INPUT_JUNCTIONS
     FIELD_DEMAND = 'FIELD_DEMAND'
     OUTPUT = 'OUTPUT'
+    FIELD_OPTIONS = 'FIELD_OPTIONS'
 
     def tr(self, message):
         return tr(message)
@@ -66,7 +70,7 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
         return self.tr('''<p>Creates an EPANET demand scenario file.</p>
 <ul>
 <li>Each demand category must be stored in a field of the node layer.</li>
-<li>EPANET patterns must use the same names as the selected demand fields.</li>
+<li>Patterns and categories default to the selected field name. Advanced options accept a JSON object mapping field names to pattern and category.</li>
 </ul>
 <p>Import the generated file in EPANET using <b>File &gt; Import &gt; Scenario</b>.</p>
         ''')
@@ -95,6 +99,14 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
                 optional=False
                 )
             )
+        options = QgsProcessingParameterString(
+            self.FIELD_OPTIONS,
+            self.tr('Pattern and category by field (JSON)'),
+            optional=True,
+            multiLine=True,
+        )
+        options.setFlags(options.flags() | QgsProcessingParameterDefinition.FlagAdvanced)
+        self.addParameter(options)
         self.addParameter(
             QgsProcessingParameterFileDestination(
                 self.OUTPUT,
@@ -130,6 +142,23 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
             if index >= 0 and not fields.at(index).isNumeric():
                 error(feedback, f"Demand field must be numeric: {name}")
 
+        options = {}
+        if parameters.get(self.FIELD_OPTIONS):
+            try:
+                options = json.loads(self.parameterAsString(parameters, self.FIELD_OPTIONS, context))
+                if not isinstance(options, dict) or set(options) - set(defields):
+                    raise ValueError('Options must refer to selected fields')
+                for field, values in options.items():
+                    if not isinstance(values, dict) or set(values) - {'pattern', 'category'}:
+                        raise ValueError('Each field must contain pattern and/or category')
+                    for key, value in values.items():
+                        if not isinstance(value, str) or not value.strip() or any(c in value for c in '\r\n;'):
+                            raise ValueError(f'Invalid {key} for {field}')
+                        if key == 'pattern' and any(c.isspace() for c in value):
+                            raise ValueError(f'Pattern cannot contain whitespace: {field}')
+            except (ValueError, TypeError) as exc:
+                error(feedback, 'Invalid field options: ' + str(exc))
+
         # WRITE FILE
         cnt = 0
         scnfn = self.parameterAsFileOutput(parameters, self.OUTPUT, context)
@@ -137,7 +166,7 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
             with io.StringIO() as file:
                 file.write('; File generated automatically by Water Network Tools \n')
                 file.write('[DEMANDS] \n')
-                file.write(';Node    Demand    Pattern \n')
+                file.write(';Node    Demand    Pattern    Category \n')
                 feedback.setProgress(5) # Update the progress bar
 
                 for f in nodes.getFeatures():
@@ -148,7 +177,9 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
                             if not math.isfinite(float(value)):
                                 error(feedback, 'Demand must be finite: ' + str(f['id']))
                             cnt += 1
-                            line = '{}  {}  {} \n'.format(f['id'], value, field)
+                            pattern = options.get(field, {}).get('pattern', field)
+                            category = options.get(field, {}).get('category', field)
+                            line = '{}  {}  {}  ; {} \n'.format(f['id'], value, pattern, category)
                             file.write(line)
                 if feedback.isCanceled():
                     return {}

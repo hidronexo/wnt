@@ -1832,5 +1832,25 @@
 &lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías de abastecimiento de agua.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
+        <message>
+            <source>&lt;p&gt;Creates an EPANET demand scenario file.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Each demand category must be stored in a field of the node layer.&lt;/li&gt;
+&lt;li&gt;Patterns and categories default to the selected field name. Advanced options accept a JSON object mapping field names to pattern and category.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Import the generated file in EPANET using &lt;b&gt;File &amp;gt; Import &amp;gt; Scenario&lt;/b&gt;.&lt;/p&gt;
+        </source>
+            <translation>&lt;p&gt;Crea un archivo de escenario de demandas de EPANET.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Cada categoría de demanda debe almacenarse en un campo de la capa de nudos.&lt;/li&gt;
+&lt;li&gt;Por defecto, el patrón y la categoría toman el nombre del campo seleccionado. Las opciones avanzadas admiten un objeto JSON que relaciona cada campo con su patrón y categoría.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Importe el archivo generado en EPANET mediante &lt;b&gt;Archivo &amp;gt; Importar &amp;gt; Escenario&lt;/b&gt;.&lt;/p&gt;
+        </translation>
+        </message>
+        <message>
+            <source>Pattern and category by field (JSON)</source>
+            <translation>Patrón y categoría por campo (JSON)</translation>
+        </message>
     </context>
 </TS>
