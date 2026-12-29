@@ -33,16 +33,6 @@ def qgis_tests_use_english_locale(monkeypatch):
     settings.setValue('locale/userLocale', 'en')
 
     try:
-        from wnt.i18n import _TS_CACHE
-    except ImportError:
-        _TS_CACHE = None
-    if _TS_CACHE is not None:
-        _TS_CACHE.clear()
-
-    try:
         yield
     finally:
         settings.setValue('locale/userLocale', previous_locale)
-        if _TS_CACHE is not None:
-            _TS_CACHE.clear()
-

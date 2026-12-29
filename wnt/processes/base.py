@@ -10,18 +10,12 @@ from qgis.core import (Qgis,
                        QgsProcessingAlgorithm,
                        QgsProcessingException)
 
-from ..i18n import tr
+from .messages import tr
 
-CODE_STYLE = 'color:#0057b8; font-weight:600;'
 OUTPUT_MODE_NEW = 0
 OUTPUT_MODE_UPDATE = 1
 OUTPUT_MODE_OPTIONS = ('Create new output layer', 'Update input layer')
 PROJECTED_CRS_ERROR = 'Use a projected CRS with linear units for distance-based operations'
-
-
-def style_help_html(message):
-    """Improve readability of inline code fragments in Processing help text."""
-    return message.replace('<code>', f'<code style="{CODE_STYLE}">')
 
 
 def field_names(source):
@@ -385,4 +379,4 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
 
     def tr(self, message):
         """Return a translated string."""
-        return style_help_html(tr(message))
+        return tr(message)

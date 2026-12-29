@@ -9,7 +9,7 @@ pytest.importorskip("qgis")
 
 from .utilities import get_qgis_app
 
-from qgis.PyQt.QtCore import QSettings, QTranslator
+from qgis.PyQt.QtCore import QTranslator
 
 QGIS_APP = get_qgis_app()
 
@@ -259,7 +259,7 @@ def test_processing_toolbox_entries_use_spanish_catalog():
     assert 'Imports network node and link layers from XML' not in translated_help
 
 
-def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
+def test_processing_toolbox_entries_use_spanish_qm(monkeypatch):
     """All current toolbox process names are translated in Spanish at runtime."""
     plugin_dir = Path(__file__).resolve().parents[1] / 'wnt'
     expected_names = {
@@ -337,18 +337,20 @@ def test_processing_toolbox_entries_use_spanish_ts_fallback(monkeypatch):
         ),
     }
 
-    monkeypatch.setenv('WNT_LOCALE', 'es')
-    settings = QSettings()
-    previous_locale = settings.value('locale/userLocale', '')
-    settings.setValue('locale/userLocale', 'es')
-    from wnt.i18n import _TS_CACHE, tr
+    from wnt.processes.messages import tr
+    from wnt.wnt import WaterNetworkToolsPlugin
 
-    _TS_CACHE.clear()
-
+    monkeypatch.setenv('WNT_LOCALE', 'es_ES')
+    plugin = WaterNetworkToolsPlugin()
     try:
+        assert plugin.translator is not None
         for source_path, (source, translation) in expected_names.items():
             assert tr(source) == translation
             _assert_display_name_uses_tr(plugin_dir, source_path, source)
+        assert tr('<code>ID</code>') == '<code style="color:#0057b8; font-weight:600;">ID</code>'
     finally:
-        settings.setValue('locale/userLocale', previous_locale)
-        _TS_CACHE.clear()
+        plugin.unload()
+    assert plugin.translator is None
+    assert tr('Validate') == 'Validate'
+    monkeypatch.setenv('WNT_LOCALE', 'en_US')
+    assert WaterNetworkToolsPlugin().translator is None
