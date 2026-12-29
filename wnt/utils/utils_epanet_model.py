@@ -210,3 +210,37 @@ def merge_model_sections(existing, generated):
         if rows or name in result or name in generated:
             result[name] = rows
     return result
+
+
+class ModelReferences:
+    """Validate solver project selections against the referenced INP categories."""
+
+    def __init__(self, path):
+        self.sections = read_sections(path)
+        self.ids = {}
+        for namespace in (NODE_SECTIONS, LINK_SECTIONS):
+            seen = set()
+            for category in namespace:
+                identifiers = [parse_tokens(row)[0] for row in self.sections.get(category, []) if parse_tokens(row)]
+                if len(identifiers) != len(set(identifiers)) or seen.intersection(identifiers):
+                    raise ValueError('Duplicate INP identifiers: ' + category)
+                seen.update(identifiers)
+                self.ids[category] = set(identifiers)
+        self.used = {}
+
+    def require(self, category, identifier, unique=True):
+        identifier = str(identifier)
+        if identifier not in self.ids[category]:
+            raise ValueError(f'{category}: ID not found in the selected INP: {identifier}')
+        seen = self.used.setdefault(category, set())
+        if unique and identifier in seen:
+            raise ValueError(f'{category}: duplicate selection: {identifier}')
+        seen.add(identifier)
+
+    def extended_period(self):
+        for row in self.sections.get('TIMES', []):
+            tokens = parse_tokens(row)
+            if tokens and tokens[0].upper() == 'DURATION':
+                from .utils_epanet_options import time_hours
+                return time_hours(tokens[1]) > 0
+        return False

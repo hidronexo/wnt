@@ -5,42 +5,14 @@ import os
 from pathlib import Path
 import tempfile
 
-from .utils_epanet_model import read_sections, NODE_SECTIONS, LINK_SECTIONS
-from .utils_parser import parse_tokens
 
-
-class ModelReferences:
-    """Validate solver project selections against the referenced INP categories."""
-
-    def __init__(self, path):
-        self.sections = read_sections(path)
-        self.ids = {}
-        for namespace in (NODE_SECTIONS, LINK_SECTIONS):
-            seen = set()
-            for category in namespace:
-                identifiers = [parse_tokens(row)[0] for row in self.sections.get(category, []) if parse_tokens(row)]
-                if len(identifiers) != len(set(identifiers)) or seen.intersection(identifiers):
-                    raise ValueError('Duplicate INP identifiers: ' + category)
-                seen.update(identifiers)
-                self.ids[category] = set(identifiers)
-        self.used = {}
-
-    def require(self, category, identifier, unique=True):
-        identifier = str(identifier)
-        if identifier not in self.ids[category]:
-            raise ValueError(f'{category}: ID not found in the selected INP: {identifier}')
-        seen = self.used.setdefault(category, set())
-        if unique and identifier in seen:
-            raise ValueError(f'{category}: duplicate selection: {identifier}')
-        seen.add(identifier)
-
-    def extended_period(self):
-        for row in self.sections.get('TIMES', []):
-            tokens = parse_tokens(row)
-            if tokens and tokens[0].upper() == 'DURATION':
-                from .utils_epanet_options import time_hours
-                return time_hours(tokens[1]) > 0
-        return False
+def catalog_has_section_header(data, encoding):
+    """Check all rows before validating values, preserving header error precedence."""
+    for raw in data.decode(encoding).splitlines():
+        line = raw.partition(';')[0].strip()
+        if line.startswith('[') and line.endswith(']'):
+            return True
+    return False
 
 
 def pressure_value(value):

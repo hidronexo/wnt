@@ -2751,9 +2751,45 @@ def test_validate_reports_all_problem_types(monkeypatch):
     assert any("problems detected" in line for line in feedback.info)
 
 
-def test_network_to_pipesizing_writes_pro_with_external_catalog(monkeypatch, tmp_path):
+@pytest.mark.parametrize("duration, second, kind", [("0", "N1", "1"), ("0", "N2", "2"), ("1:00", "N2", "2")])
+def test_pipe_sizer_fire_settings(monkeypatch, tmp_path, duration, second, kind):
+    alg = NetworkToPipesizingAlgorithm()
+    model = tmp_path / "model.inp"
+    model.write_text("[JUNCTIONS]\nN1 0\nN2 0\n[PIPES]\nL1 N1 N2 10 100 120 0 CV\n"
+                     f"[TIMES]\nDURATION {duration}\n[END]\n", encoding="utf-8")
+    catalog = tmp_path / "template.psc"
+    catalog.write_bytes(b"S1 100 120\n")
+    output = tmp_path / "fire.psz"
+    bind_common_parameters(
+        monkeypatch, alg,
+        sources={
+            alg.INPUT_NODES: FakeSource([FakeFeature({"id": "N1", "peak": 20, "fire": 10})]),
+            alg.INPUT_LINES: FakeSource([FakeFeature({"id": "L1", "group": "S1"})]),
+            alg.INPUT_FIRE_SCENARIOS: FakeSource([
+                FakeFeature({"hydrant_1": "N1", "hydrant_2": second, "kind": kind})
+            ]),
+        },
+        fields={alg.FIELD_PRESSURE: "peak", alg.FIELD_PRESSURE_FIRE: "fire",
+                alg.FIELD_SERIES: "group", alg.FIELD_FIRE_FLOW: "kind", alg.PEAK_FACTOR: 1.5,
+                alg.FIRE_FACTOR: 0.75, alg.FIRE_FLOW: 10.0, alg.FIRE_FLOW_2: 15.0},
+        files={alg.INPUT_EPANET: model, alg.INPUT_CATALOG: catalog, alg.OUTPUT: output},
+    )
+    alg.processAlgorithm({alg.FIRE_FLOW_2: 15.0}, None, FakeFeedback())
+    text = output.read_text(encoding="utf-8")
+    if duration == "0":
+        assert f"N1    fire_flow_{kind}    {second}    fire_flow_{kind}" in text
+        assert ("fire_flow_1 10" if kind == "1" else "fire_flow_2 15") in text
+        assert "N1    20    10" in text
+    else:
+        assert "fire_flow_" not in text
+        assert "N1    20    20" in text
+        assert "fire_factor 1.0" in text
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_network_to_pipesizing_with_external_catalog(monkeypatch, tmp_path, legacy):
     algorithm = NetworkToPipesizingAlgorithm()
-    output = tmp_path / "sizing.pro"
+    output = tmp_path / ("sizing.pro" if legacy else "sizing.psz")
     epanet_file = tmp_path / "model.inp"
     input_catalog = tmp_path / "template.cat"
     epanet_file.write_text("[JUNCTIONS]\nN1 0\nN2 0\n[PIPES]\nL1 N1 N2 10 100 120 0 CV\n[END]\n", encoding="utf-8")
@@ -2785,12 +2821,13 @@ def test_network_to_pipesizing_writes_pro_with_external_catalog(monkeypatch, tmp
 
     assert result == {algorithm.OUTPUT: str(output)}
     text = output.read_text(encoding="utf-8")
-    output_catalog = output.with_suffix(".psr")
+    output_catalog = output.with_suffix(".psr" if legacy else ".psc")
     assert "[SETTINGS]" in text
+    assert ("[PROJECT]" in text) is not legacy
     assert "model.inp" in text
     assert "peak_factor 1.5" in text
     assert "fire_factor 0.75" in text
-    assert "sizing.psr" in text
+    assert output_catalog.name in text
     assert "[PRESSURES]" in text
     assert "N1    20    10" in text
     assert "[FIRE_SCENARIOS]" in text
@@ -2828,9 +2865,10 @@ def test_network_to_pipesizing_writes_pro_with_external_catalog(monkeypatch, tmp
         algorithm.processAlgorithm({}, None, feedback)
     assert feedback.errors == ["ERROR: Pipes reference unknown series: UNKNOWN"]
 
-def test_network_to_ppno_writes_ext_from_catalog_and_rejects_crs(monkeypatch, tmp_path):
+@pytest.mark.parametrize("legacy", [True, False])
+def test_network_to_ppno_from_catalog_and_rejects_crs(monkeypatch, tmp_path, legacy):
     algorithm = NetworkToPpnoAlgorithm()
-    output = tmp_path / "output.ext"
+    output = tmp_path / ("output.ext" if legacy else "output.pno")
     INPUT_EPANET = tmp_path / "model.inp"
     INPUT_EPANET.write_text("[JUNCTIONS]\nN1 0\nN2 0\n[PIPES]\nL1 N1 N2 10 100 120 0 CV\n[END]\n", encoding="utf-8")
     input_catalog = tmp_path / "template.cat"
@@ -2849,11 +2887,12 @@ def test_network_to_ppno_writes_ext_from_catalog_and_rejects_crs(monkeypatch, tm
     result = algorithm.processAlgorithm({}, None, FakeFeedback())
 
     assert result == {algorithm.OUTPUT: str(output)}
-    text = output.read_text(encoding="latin-1")
-    output_catalog = output.with_suffix(".cat")
+    text = output.read_text(encoding="latin-1" if legacy else "utf-8")
+    output_catalog = output.with_suffix(".cat" if legacy else ".pnc")
     assert "[PIPE_CATALOG]" in text
-    assert "output.cat" in text
-    assert "Algorithm    DE    NSGA2" in text
+    assert output_catalog.name in text
+    assert ("Algorithm    DE    NSGA2" if legacy else "\nDE    NSGA2") in text
+    assert text.endswith("[END]\n") is legacy
     assert "N1    20" in text
     assert "N2    0" in text
     assert "L1    S1" in text
