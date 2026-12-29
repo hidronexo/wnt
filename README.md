@@ -71,7 +71,7 @@ Available processes:
 
 ## Packaging
 
-Use a Python environment with Qt’s `lrelease` on PATH. From the repository root:
+Use the Python bundled with the matching QGIS version and put Qt’s `lrelease` on PATH. The plugin loads compiled QM catalogs only. TS files are sources for the build. From the repository root:
 
 ```bash
 python -m pip install -r packaging/requirements.txt
@@ -101,7 +101,7 @@ utils_epanet_options.py is included in catalog validation, despite dynamic label
 2. Review all changed names, groups, parameters and help in `wnt/i18n/wnt_es.ts`.
    Complete new translations and remove their `unfinished` attribute. Review obsolete
    strings manually, including dynamically translated strings, before removing them.
-3. Run `python packaging/translation_catalog.py --check`. CI runs this without QGIS.
+3. Run `python packaging/translation_catalog.py --check`.
 4. Compile with Qt `lrelease wnt/i18n/wnt_es.ts -qm wnt/i18n/wnt_es.qm`.
 5. In the QGIS Python environment, run `python -m pytest -q`. The revision tests
    require the compiled catalog to match every active source catalog entry and
@@ -240,7 +240,7 @@ Procesos disponibles:
 
 ## Empaquetado
 
-Desde la raíz del repositorio, usa un entorno Python con `lrelease` de Qt en PATH:
+Desde la raíz del repositorio, usa el Python de la versión correspondiente de QGIS con `lrelease` de Qt en PATH. El complemento solo carga catálogos QM compilados. Los archivos TS son fuentes de compilación.
 
 ```bash
 python -m pip install -r packaging/requirements.txt

@@ -6,28 +6,22 @@ WNT se mantiene en dos ramas: `qgis3` para QGIS 3.44 o superior (versión 1.6.0)
 
 El trabajo reciente eliminó la representación de líneas y nudos genéricos **de la exportación XML**. La importación XML conserva la capacidad de leer redes genéricas. La exportación WNT XML y LandXML toma las seis categorías EPANET. Los exportadores de escenarios de demandas y propiedades de tuberías escriben sus archivos dentro de cada proceso. Ahora también heredan directamente de `QgsProcessingAlgorithm`, sin importar `processes.base`. Se conservaron las traducciones, los identificadores de algoritmo y las entradas antiguas `INPUT_NODES` y `INPUT_LINES` para modelos guardados.
 
-## Código y documentación
+## Refactorización local del 29 de diciembre de 2026
 
-| Rama | Commit de este trabajo | Punto anterior |
-|---|---|---|
-| `qgis3` | `fecb72f` | `0c311ae` |
-| `master` | `268d172` | `6f2200f` |
+| Plataforma | Referencia inicial | Rama local | Traducciones | Exportadores |
+|---|---|---|---|---|
+| QGIS 3.44.11 | fecb72f | refactor/qgis3 | eb6ac52 | be13a1c |
+| QGIS 4.4.0 | fc45b01 | refactor/qgis4 | 6fd8482 | b8f60bb |
 
-Los dos commits recientes de cada rama cubren la exportación XML y la simplificación de los escenarios. El mapa actualizado está en `docs/mapa-dependencias-wnt.md` de `master`. `typed_xml.py` y `export_files.py` siguen teniendo consumidores y no se eliminaron.
+El arranque del complemento selecciona el idioma y gestiona el traductor Qt. El módulo independiente de traducción y su caché de TS se han eliminado. `processes/messages.py` traduce en el contexto `WaterNetworkTools` y aplica el estilo HTML. Los archivos QM se recompilan antes de las pruebas. Véanse el [inventario y los diagramas](docs/mapa-dependencias-wnt.md) y las instrucciones de compilación del README.
 
 ## Validación
 
-- `compileall` de los cuatro módulos modificados: correcto.
-- Catálogos de traducción de ambas ramas (`packaging/translation_catalog.py --check`): correctos.
-- Empaquetado de `qgis3` con las pruebas sin QGIS: 66 correctas, 23 omitidas. Este resultado **no valida** los procesos dentro de QGIS.
-- La ejecución completa con QGIS 3.44.16 no terminó: la inicialización de QGIS en el entorno de shell falló con el código de Windows `0xc0000139`. No se atribuye ese fallo al cambio sin reproducirlo en un entorno QGIS correctamente configurado. No se ha ejecutado la suite completa en QGIS 4 tras el último cambio.
-- Los ZIP de `outputs/` del ordenador de origen corresponden al estado previo a quitar `base`; hay que regenerarlos después de validar ambas ramas.
+- En cada plataforma se pasó de 200 a 207 pruebas superadas, sin fallos ni omisiones, con EPANET 2.2 x64. QGIS 3 emitió 729 avisos. Se comprobaron los 317 mensajes compilados y la inclusión del QM en los dos ZIP.
+- Se ejecutaron las mismas pruebas de exportación en el código original y el final con idénticas rutas temporales. En cada plataforma coincidieron byte a byte 17 archivos. Se compararon proyectos y catálogos actuales e históricos de Pipe Sizer y PPNO, tres casos adicionales de incendio y duración con sus catálogos, dos escenarios SCN y un LandXML.
+- El caso de un solo identificador repite el mismo nudo en ambas columnas. No se ha añadido una interpretación nueva para una segunda columna vacía.
+- La validación fue automatizada. Queda pendiente la inspección visual en un perfil de escritorio. Los ZIP son locales, sin publicación ni incremento de versión.
 
-## Siguientes pasos
+## Compatibilidad pendiente
 
-1. Clonar `https://github.com/hidronexo/wnt.git` y comprobar los commits de `qgis3` y `master`.
-2. Ejecutar `python packaging/package_wnt.py` con el Python de QGIS 3.44+ en `qgis3` y el de QGIS 4 en `master`. Revisar especialmente `tests/test_process_algorithms.py`, `tests/test_processing_metadata.py` y `tests/test_translations.py`.
-3. Confirmar que los escenarios aceptan parámetros actuales y antiguos en QGIS Processing y que los archivos `.scn` conservan su contenido.
-4. Si todo pasa, generar los ZIP de ambas ramas para la subida manual a QGIS Plugins. El cambio actual no requiere incrementar la versión.
-
-No se deben recuperar ramas antiguas ni introducir un flujo de despliegue. Mantener las modificaciones compartidas alineadas y seguir los criterios de sencillez de `AGENTS.md`.
+Las entradas históricas de escenarios se convierten dentro de `processAlgorithm`, pero `processing.run` puede rechazar antes `INPUT_NODES` e `INPUT_LINES` por faltar la entrada actual. Es una limitación previa. No se ha cambiado el contrato de Processing en esta refactorización. Antes de distribuir, revisar la validación previa y probar modelos guardados en ambas plataformas. Mantener alineadas las correcciones compartidas.
