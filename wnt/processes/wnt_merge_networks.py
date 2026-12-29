@@ -13,7 +13,7 @@ from qgis.core import (QgsCoordinateTransform,
                        QgsSpatialIndex,
                        QgsUnitTypes,
                        QgsWkbTypes)
-from .base import (WntProcessingAlgorithm, missing_fields, problem_text,
+from .base import (WntCoreAlgorithm, missing_fields, problem_text,
                    require_projected_crs, set_progress)
 from ..utils import utils_graph as graph
 from .messages import crs as log_crs
@@ -191,7 +191,7 @@ def nearest_node(point, nodes, index=None, by_feature_id=None):
     return nearest_feature, nearest_distance
 
 
-class MergeNetworksAlgorithm(WntProcessingAlgorithm):
+class MergeNetworksAlgorithm(WntCoreAlgorithm):
     """
     Merge two WNT network layer pairs.
     """

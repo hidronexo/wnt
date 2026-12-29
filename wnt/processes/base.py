@@ -316,22 +316,8 @@ def replace_layer_features(layer, features):
         raise
 
 
-class WntProcessingAlgorithm(QgsProcessingAlgorithm):
-    """Processing algorithm base class with a shared translation context."""
-
-    def addParameter(self, parameter, createOutput=True):
-        from ..utils.parameter_rules import parameter_rules
-        from .widgets import ConditionalEnumWidgetWrapper, ConditionalSourceWidgetWrapper
-        metadata = parameter.metadata()
-        rules = parameter_rules(self.name(), parameter.name(), metadata)
-        if rules:
-            metadata['wnt_enabled_when'] = rules
-        if parameter.type() == 'enum':
-            metadata.setdefault('widget_wrapper', {'class': ConditionalEnumWidgetWrapper})
-        elif parameter.name() == 'INPUT_FIRE_SCENARIOS':
-            metadata['widget_wrapper'] = {'class': ConditionalSourceWidgetWrapper}
-        parameter.setMetadata(metadata)
-        return super().addParameter(parameter, createOutput)
+class WntCoreAlgorithm(QgsProcessingAlgorithm):
+    """Provide shared Processing safeguards without custom form dependencies."""
 
     def flags(self):
         """Run WNT algorithms on the main thread for safe layer/project edits."""
@@ -360,3 +346,24 @@ class WntProcessingAlgorithm(QgsProcessingAlgorithm):
     def tr(self, message):
         """Return a translated string."""
         return tr(message)
+
+
+class WntProcessingAlgorithm(WntCoreAlgorithm):
+    """Configure conditional controls for algorithms with custom forms."""
+
+    def addParameter(self, parameter, createOutput=True):
+        from ..utils.parameter_rules import parameter_rules
+        metadata = parameter.metadata()
+        rules = parameter_rules(self.name(), parameter.name(), metadata)
+        if rules:
+            metadata['wnt_enabled_when'] = rules
+        if parameter.type() == 'enum':
+            from .widgets import ConditionalEnumWidgetWrapper
+
+            metadata.setdefault('widget_wrapper', {'class': ConditionalEnumWidgetWrapper})
+        elif parameter.name() == 'INPUT_FIRE_SCENARIOS':
+            from .widgets import ConditionalSourceWidgetWrapper
+
+            metadata['widget_wrapper'] = {'class': ConditionalSourceWidgetWrapper}
+        parameter.setMetadata(metadata)
+        return super().addParameter(parameter, createOutput)

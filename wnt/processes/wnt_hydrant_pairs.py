@@ -14,11 +14,11 @@ from qgis.core import (QgsFeature,
                        QgsRectangle,
                        QgsSpatialIndex,
                        QgsWkbTypes)
-from .base import WntProcessingAlgorithm, require_projected_crs
+from .base import WntCoreAlgorithm, require_projected_crs
 from .messages import crs as log_crs
 from .messages import finish, info, start
 
-class HydrantPairsAlgorithm(WntProcessingAlgorithm):
+class HydrantPairsAlgorithm(WntCoreAlgorithm):
     """
     Generate hydrant pairs within a maximum separation.
     """

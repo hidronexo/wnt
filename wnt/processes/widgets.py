@@ -20,9 +20,7 @@ except ImportError:
     class FeatureSourceWidgetWrapper(WidgetWrapper):  # type: ignore[no-redef]  # pragma: no cover
         pass
 
-from ..utils.utils_tin import surface_names
 from ..utils.parameter_rules import enabled
-from ..utils.safe_xml import parse as safe_xml_parse
 
 
 def wrapper_value(wrapper):
@@ -178,6 +176,8 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
             landxml_file = landxml_file.split(';', 1)[0]
         if landxml_file and Path(landxml_file).is_file():
             try:
+                from ..utils.utils_tin import surface_names
+
                 names = surface_names(landxml_file)
             except Exception:
                 names = []
@@ -207,6 +207,17 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
             self.widget.setEditText(value)
 
 
+def _network_names(path):
+    """Read network choices only when a file has been selected."""
+    from ..utils.safe_xml import parse
+
+    root = parse(path).getroot()
+    if root.tag == 'wntNetworkStore':
+        return [network.get('id') for network in root.findall('network')]
+    return [item.get('name') for item in root.iter()
+            if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+
+
 class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
     """List the networks in the selected file. A blank choice imports all."""
 
@@ -217,12 +228,7 @@ class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
         try:
             path = self._selected_file()
             if path and Path(path).is_file():
-                root = safe_xml_parse(path).getroot()
-                if root.tag == 'wntNetworkStore':
-                    names = [network.get('id') for network in root.findall('network')]
-                else:
-                    names = [item.get('name') for item in root.iter()
-                             if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+                names = _network_names(path)
         except (OSError, ValueError, SyntaxError) as exc:
             reason = str(exc)
         self.widget.blockSignals(True)
