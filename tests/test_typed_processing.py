@@ -294,3 +294,29 @@ def test_merge_tolerance_is_inclusive_and_sources_are_unchanged(distance, expect
     unchanged = next(second.getFeatures())
     assert unchanged['id'] == 'B'
     assert unchanged.geometry().asPoint().x() == pytest.approx(distance)
+
+
+def test_demand_scenario_defaults_and_advanced_mapping(tmp_path):
+    import json
+    import processing
+    from qgis.core import QgsProcessingException
+    from wnt.processes.wnt_demand_to_epanet_scenario import DemandToEpanetScenarioAlgorithm
+    points = QgsVectorLayer('Point?crs=EPSG:25830&field=id:string&field=residential:double&field=industrial:double', 'demands', 'memory')
+    feature = QgsFeature(points.fields())
+    feature.setAttributes(['1', 1.0, 1.0])
+    feature.setGeometry(QgsGeometry.fromWkt('POINT (0 0)'))
+    assert points.dataProvider().addFeatures([feature])[0]
+    output = str(tmp_path / 'demands.scn')
+    params = {'INPUT_JUNCTIONS': points, 'FIELD_DEMAND': ['residential', 'industrial'], 'OUTPUT': output}
+    processing.run(DemandToEpanetScenarioAlgorithm(), params)
+    text = (tmp_path / 'demands.scn').read_text(encoding='latin-1')
+    assert '1  1.0  residential  ; residential' in text
+    assert '1  1.0  industrial  ; industrial' in text
+    params['FIELD_OPTIONS'] = json.dumps({'residential': {'pattern': 'r_p', 'category': 'domestic'}})
+    processing.run(DemandToEpanetScenarioAlgorithm(), params)
+    text = (tmp_path / 'demands.scn').read_text(encoding='latin-1')
+    assert '1  1.0  r_p  ; domestic' in text
+    assert '1  1.0  industrial  ; industrial' in text
+    params['FIELD_OPTIONS'] = '{bad json'
+    with pytest.raises(QgsProcessingException):
+        processing.run(DemandToEpanetScenarioAlgorithm(), params)
