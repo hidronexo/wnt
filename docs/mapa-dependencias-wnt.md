@@ -1,11 +1,11 @@
 # Mapa de dependencias de WNT
 
-El complemento tiene **48 módulos, 154 dependencias directas y ningún ciclo**. El proveedor registra 24 algoritmos. Las dos versiones comparten el mismo grafo interno.
+El complemento tiene **48 módulos, 154 dependencias directas y ningún ciclo**. El proveedor registra 24 algoritmos. Las dos versiones comparten el mismo grafo interno. La comparación incluye importaciones dentro de funciones y el registro dinámico del proveedor.
 
 | Plataforma | Código revisado | Versión de WNT |
 |---|---|---|
-| QGIS 4 | `23263a2` | 2.0.0 |
-| QGIS 3.44+ | `fb348c5` | 1.6.0 |
+| QGIS 4 | `530a7ec` | 2.0.0 |
+| QGIS 3.44+ | `f86d3f0` | 1.6.0 |
 
 Una flecha va del módulo que importa al módulo que utiliza. Los diagramas muestran rutas seleccionadas. El inventario incluye todas las conexiones y permite estimar el alcance de un cambio.
 
