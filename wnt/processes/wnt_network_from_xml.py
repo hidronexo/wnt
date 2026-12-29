@@ -13,6 +13,7 @@ from qgis.core import (QgsCoordinateReferenceSystem,
                        QgsPoint,
                        QgsPointXY,
                        QgsProcessingContext,
+                       QgsProcessingException,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFile,
                        QgsProcessingParameterString,
@@ -20,6 +21,8 @@ from qgis.core import (QgsCoordinateReferenceSystem,
                        QgsVectorLayer,
                        QgsWkbTypes)
 from .widgets import XmlChoiceWidgetWrapper
+from .category_sinks import add_outputs, LINK_TYPES, NODE_TYPES
+from ..utils.utils_epanet_model import LAYER_SCHEMAS, NODE_SECTIONS, PHYSICAL_SECTIONS
 from .base import WntProcessingAlgorithm, parse_name_list, set_output_layer_name
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
@@ -212,6 +215,47 @@ def wnt_layer_data(network):
     return node_fields, link_fields, node_features, link_features, crs
 
 
+def _import_network(algorithm, network, parameters, context, feedback, first=True, group=None):
+    """Load the first categorized network into sinks and additional networks into memory."""
+    from .wnt_network_from_epanet import _fields, _attributes, _node_values, _link_values
+    crs = output_crs(network)
+    features = {category: [] for category in LAYER_SCHEMAS}
+    for point, elements in ((True, network.nodes()), (False, network.links())):
+        for element in elements:
+            if feedback.isCanceled():
+                return {}
+            category = (NODE_TYPES if point else LINK_TYPES).get(element.get_type())
+            if category is None:
+                raise QgsProcessingException('Unsupported EPANET type: ' + element.get_type())
+            values = (_node_values if point else _link_values)(element, {}, '', '2.2')
+            for field, _kind in LAYER_SCHEMAS[category]:
+                if field in element.epanet:
+                    values[field] = element.epanet[field]
+            if element.get_type() == 'CVPIPE':
+                values['status'] = 'CV'
+            feature = QgsFeature(_fields(LAYER_SCHEMAS[category]))
+            feature.setGeometry(QgsGeometry.fromWkt(element.to_wkt()))
+            feature.setAttributes(_attributes(LAYER_SCHEMAS[category], values))
+            features[category].append(feature)
+    result = {}
+    for category in LAYER_SCHEMAS:
+        fields = _fields(LAYER_SCHEMAS[category])
+        name = str(network.xml_network_id) + '_' + category.lower()
+        if not first:
+            add_memory_layer(name, 'Point' if category in NODE_SECTIONS else 'LineString', fields, crs, features[category], context, group)
+            continue
+        key = 'OUTPUT_' + category
+        destination = dict(parameters)
+        destination.setdefault(key, 'TEMPORARY_OUTPUT')
+        geometry = QgsWkbTypes.Point if category in NODE_SECTIONS else QgsWkbTypes.LineString
+        sink, result[key] = algorithm.parameterAsSink(destination, key, context, fields, geometry, crs)
+        set_output_layer_name(context, result[key], name, group)
+        for feature in features[category]:
+            if not sink.addFeature(feature):
+                raise QgsProcessingException('Could not write ' + category)
+    return result
+
+
 class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
     """Import node and link layers from XML."""
 
@@ -250,8 +294,6 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
         self.add_network_selector()
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_NODES, self.tr("Nodes"), optional=True))
         self.addParameter(QgsProcessingParameterFeatureSink(self.OUTPUT_LINES, self.tr("Links"), optional=True))
-        from .category_sinks import add_outputs
-        from ..utils.utils_epanet_model import PHYSICAL_SECTIONS
         add_outputs(self, PHYSICAL_SECTIONS)
 
     def add_network_selector(self):
@@ -303,8 +345,7 @@ class NetworkFromXmlAlgorithm(WntProcessingAlgorithm):
             if (getattr(network, 'xml_model_type', None) == 'epanet'
                     and self.parameterDefinition('OUTPUT_JUNCTIONS') is not None
                     and self.OUTPUT_NODES not in parameters and self.OUTPUT_LINES not in parameters):
-                from .typed_xml import import_network
-                outputs = import_network(self, network, parameters, context, feedback, first=typed_count == 0,
+                outputs = _import_network(self, network, parameters, context, feedback, first=typed_count == 0,
                                          group=Path(xml_file).stem)
                 categorized.update(outputs)
                 typed_count += 1

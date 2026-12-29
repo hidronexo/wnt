@@ -10,12 +10,67 @@ from qgis.core import (QgsProcessing,
                        QgsProcessingParameterFileDestination,
                        QgsProcessingParameterString)
 from .base import WntProcessingAlgorithm
+from .category_sinks import NODE_TYPES
 from .messages import error
+from ..utils import utils_core as tools
+from ..utils.utils_epanet_model import LAYER_SCHEMAS, NODE_SECTIONS, PHYSICAL_SECTIONS
 
 
 DOMAIN_FIELDS = ("epanet", "swmm", "landxml", "custom")
 LANDXML_NETWORK_TYPES = ("sanitary", "storm", "water", "other")
 OUTPUT_FORMATS = ("WNT Network XML", "LandXML 1.2")
+
+
+PROPERTY_ALIASES = {
+    'base_demand': 'demand', 'demand_pattern': 'pattern', 'total_head': 'head',
+    'head_pattern': 'pattern', 'initial_level': 'init_level',
+    'head_curve': 'pump_head', 'valve_setting': 'setting',
+}
+
+
+def _to_network(sources):
+    """Convert EPANET categories to a network, preserving custom properties."""
+    from .wnt_network_to_epanet import _value
+    network = tools.WntNetwork()
+    crs = next(iter(sources.values())).sourceCrs()
+    for category, source in sources.items():
+        if source.sourceCrs() != crs:
+            raise ValueError('Layers have different CRS')
+        for feature in source.getFeatures():
+            identifier = str(_value(feature, 'id', ''))
+            if not identifier:
+                raise ValueError('Missing element identifier')
+            if category in NODE_SECTIONS:
+                element = tools.WntNode(identifier)
+                kind = next(kind for kind, section in NODE_TYPES.items() if section == category)
+                element.set_elevation(_value(feature, 'total_head' if category == 'RESERVOIRS' else 'elevation', 0))
+            else:
+                element = tools.WntLink(identifier, str(_value(feature, 'start', '')), str(_value(feature, 'end', '')))
+                kind = 'PUMP' if category == 'PUMPS' else str(_value(feature, 'valve_type', 'PRV')) if category == 'VALVES' else 'PIPE'
+                if category == 'PIPES' and str(_value(feature, 'status', '')).upper() == 'CV':
+                    kind = 'CVPIPE'
+                if _value(feature, 'length') is not None:
+                    element.set_length(_value(feature, 'length'))
+            element.set_type(kind)
+            element.from_wkt(feature.geometry().asWkt())
+            for field, _field_type in LAYER_SCHEMAS[category]:
+                if field in ('id', 'start', 'end', 'inp_source', 'epanet_version'):
+                    continue
+                value = _value(feature, field)
+                if value is not None:
+                    element.epanet[PROPERTY_ALIASES.get(field, field)] = value
+            known = {field for field, _kind in LAYER_SCHEMAS[category]}
+            for field in feature.fields().names():
+                if field not in known and field != 'type':
+                    value = _value(feature, field)
+                    if value is not None:
+                        element.get_properties('custom')[field] = value
+            (network.add_node if category in NODE_SECTIONS else network.add_link)(element)
+    node_ids = {node.name() for node in network.nodes()}
+    for link in network.links():
+        if link.start() not in node_ids or link.end() not in node_ids:
+            raise ValueError('Link references undefined nodes: ' + link.name())
+    return network, crs
 
 
 def crs_label(crs):
@@ -191,7 +246,6 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
         """)
 
     def initAlgorithm(self, config=None):
-        from ..utils.utils_epanet_model import PHYSICAL_SECTIONS, NODE_SECTIONS
         for category in PHYSICAL_SECTIONS:
             geometry = QgsProcessing.TypeVectorPoint if category in NODE_SECTIONS else QgsProcessing.TypeVectorLine
             self.addParameter(QgsProcessingParameterFeatureSource('INPUT_' + category, category, [geometry], optional=True))
@@ -204,14 +258,12 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from ..utils.export_files import publish_files
-        from ..utils.utils_epanet_model import PHYSICAL_SECTIONS
-        from .typed_xml import to_network
 
         sources = {category: self.parameterAsSource(parameters, 'INPUT_' + category, context)
                    for category in PHYSICAL_SECTIONS if parameters.get('INPUT_' + category)}
         if not sources:
             error(feedback, self.tr('Select at least one EPANET model layer'))
-        network, crs = to_network(sources)
+        network, crs = _to_network(sources)
         name = self.parameterAsString(parameters, self.NETWORK_NAME, context) or 'network'
         output = self.parameterAsFileOutput(parameters, self.OUTPUT, context)
         with TemporaryDirectory(prefix='wnt-xml-') as folder:
