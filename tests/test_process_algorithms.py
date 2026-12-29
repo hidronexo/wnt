@@ -2913,7 +2913,8 @@ def test_scenario_exporters_validate_required_fields(monkeypatch, tmp_path):
     assert 'J1  1.0  base' in output.read_text(encoding='latin-1')
 
     pipe = PipePropertiesToEpanetScenarioAlgorithm()
-    links = FakeSource([FakeFeature({"id": "P1", "type": "PIPE", "diameter": 100})])
+    links = FakeSource([FakeFeature({"id": "P1", "type": "PIPE", "diameter": 100})],
+                       fields=FakeFields([FakeNamedField(name) for name in ("id", "type", "diameter")]))
     bind_common_parameters(
         monkeypatch,
         pipe,
@@ -2935,7 +2936,8 @@ def test_demand_to_epanet_scenario_writes_selected_junction_demands(monkeypatch,
             FakeFeature({"id": "J1", "type": "JUNCTION", "base": 1.2, "fire": 0}),
             FakeFeature({"id": "R1", "type": "RESERVOIR", "base": 9.9, "fire": 1}),
             FakeFeature({"id": "Jó", "type": "JUNCTION", "base": 2.5, "fire": 3.5}),
-        ]
+        ],
+        fields=FakeFields([FakeNamedField(name) for name in ("id", "type", "base", "fire")]),
     )
     bind_common_parameters(
         monkeypatch,
@@ -2978,7 +2980,8 @@ def test_pipe_properties_to_epanet_scenario_writes_only_pipes(monkeypatch, tmp_p
             FakeFeature({"id": "P1", "type": "PIPE", "diameter": 100, "roughness": 120}),
             FakeFeature({"id": "V1", "type": "PRV", "diameter": 50, "roughness": 80}),
             FakeFeature({"id": "P2", "type": "CVPIPE", "diameter": 150, "roughness": 130}),
-        ]
+        ],
+        fields=FakeFields([FakeNamedField(name) for name in ("id", "type", "diameter", "roughness")]),
     )
     bind_common_parameters(
         monkeypatch,

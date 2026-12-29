@@ -6,13 +6,15 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from qgis.core import (QgsProcessing,
+                       QgsProcessingAlgorithm,
+                       QgsProcessingException,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
-from .base import WntProcessingAlgorithm, missing_fields, field_names
+from ..i18n import tr
 from .messages import error, finish, info, start
 
-class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
+class PipePropertiesToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
     """
     Build an EPANET scenary file from pipe diameter and roughness.
     """
@@ -24,6 +26,9 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
     FIELD_DIAMETER = 'FIELD_DIAMETER'
     FIELD_ROUGHNESS = 'FIELD_ROUGHNESS'
     OUTPUT = 'OUTPUT'
+
+    def tr(self, message):
+        return tr(message).replace('<code>', '<code style="color:#0057b8; font-weight:600;">')
 
 
     def createInstance(self):
@@ -115,11 +120,16 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
         """
 
         # INPUT
+        if parameters.get('INPUT_LINES') is not None:
+            if parameters.get(self.INPUT_LINES) is not None and parameters[self.INPUT_LINES] != parameters['INPUT_LINES']:
+                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_LINES)
+            parameters = {**parameters, self.INPUT_LINES: parameters['INPUT_LINES']}
         links = self.parameterAsSource(parameters, self.INPUT_LINES, context)
         dfield = self.parameterAsString(parameters, self.FIELD_DIAMETER, context)
         rfield = self.parameterAsString(parameters, self.FIELD_ROUGHNESS, context)
 
-        missing = missing_fields(links, ['id', dfield, rfield])
+        field_names = set(links.fields().names())
+        missing = [name for name in ['id', dfield, rfield] if name not in field_names]
         if missing:
             error(feedback, "Link layer is missing required fields: " + ", ".join(missing))
 
@@ -130,7 +140,7 @@ class PipePropertiesToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
         cnt = 0
         pipe_features = [
             feature for feature in links.getFeatures()
-            if 'type' not in field_names(links) or str(feature['type'] or '').upper() in ['PIPE', 'CVPIPE']
+            if 'type' not in field_names or str(feature['type'] or '').upper() in ['PIPE', 'CVPIPE']
         ]
         for feature in pipe_features:
             for field in (dfield, rfield):

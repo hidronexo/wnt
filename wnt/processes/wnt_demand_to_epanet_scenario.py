@@ -6,13 +6,15 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from qgis.core import (QgsProcessing,
+                       QgsProcessingAlgorithm,
+                       QgsProcessingException,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
-from .base import WntProcessingAlgorithm, missing_fields, field_names
+from ..i18n import tr
 from .messages import error, finish, info, start
 
-class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
+class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
     """
     Build an EPANET scenary file from nodal demands.
     """
@@ -22,6 +24,9 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
     INPUT_NODES = INPUT_JUNCTIONS
     FIELD_DEMAND = 'FIELD_DEMAND'
     OUTPUT = 'OUTPUT'
+
+    def tr(self, message):
+        return tr(message).replace('<code>', '<code style="color:#0057b8; font-weight:600;">')
 
 
     def createInstance(self):
@@ -104,13 +109,18 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
         """
 
         # INPUT
+        if parameters.get('INPUT_NODES') is not None:
+            if parameters.get(self.INPUT_NODES) is not None and parameters[self.INPUT_NODES] != parameters['INPUT_NODES']:
+                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_NODES)
+            parameters = {**parameters, self.INPUT_NODES: parameters['INPUT_NODES']}
         nodes = self.parameterAsSource(parameters, self.INPUT_NODES, context)
         defields = self.parameterAsFields(parameters, self.FIELD_DEMAND, context)
 
         # IF NO FIELD WAS SELECTED RETURN {}
         if not defields:
             error(feedback, "Field containing demand is required")
-        missing = missing_fields(nodes, ['id', *defields])
+        field_names = set(nodes.fields().names())
+        missing = [name for name in ['id', *defields] if name not in field_names]
         if missing:
             error(feedback, "Node layer is missing required fields: " + ", ".join(missing))
 
@@ -133,7 +143,7 @@ class DemandToEpanetScenarioAlgorithm(WntProcessingAlgorithm):
                 for f in nodes.getFeatures():
                     for field in defields:
                         value = f[field]
-                        node_type = str(f['type'] or '').upper() if 'type' in field_names(nodes) else 'JUNCTION'
+                        node_type = str(f['type'] or '').upper() if 'type' in field_names else 'JUNCTION'
                         if value not in (None, '') and node_type == 'JUNCTION':
                             if not math.isfinite(float(value)):
                                 error(feedback, 'Demand must be finite: ' + str(f['id']))
