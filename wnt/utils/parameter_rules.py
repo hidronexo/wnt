@@ -6,7 +6,7 @@ from pathlib import Path
 
 @lru_cache(maxsize=8)
 def _steady_file(path, modified, size):
-    from .export_files import ModelReferences
+    from .utils_epanet_model import ModelReferences
     return not ModelReferences(path).extended_period()
 
 

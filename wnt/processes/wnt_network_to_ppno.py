@@ -9,7 +9,8 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterFile,
                        QgsProcessingParameterFileDestination)
 from .base import WntProcessingAlgorithm, missing_fields
-from ..utils import utils_parser as parser
+from ..utils.export_files import catalog_groups, catalog_has_section_header, pressure_value, publish_files
+from ..utils.utils_epanet_model import ModelReferences
 from .messages import error, finish, info, start, warning
 
 class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
@@ -38,14 +39,6 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
         """
         return NetworkToPpnoAlgorithm()
 
-    @staticmethod
-    def _catalog_has_section_header(catalog_bytes):
-        text = catalog_bytes.decode('latin-1')
-        for line in text.splitlines():
-            clean_line = line.partition(';')[0].strip()
-            if clean_line.startswith('[') and clean_line.endswith(']'):
-                return True
-        return False
     def name(self):
         """
         Returns the unique algorithm name, used for identifying the algorithm.
@@ -195,28 +188,27 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
             error(feedback, 'PPNO pipe catalog file not found: ' + catalog_input_file)
 
         catalog_bytes = catalog_source.read_bytes()
-        if self._catalog_has_section_header(catalog_bytes):
+        if catalog_has_section_header(catalog_bytes, 'latin-1'):
             error(feedback, 'PPNO pipe catalog must not contain section headers')
 
         legacy = Path(extfile).suffix.lower() == '.ext'
         catalog_file = Path(extfile).with_suffix('.cat' if legacy else '.pnc')
         if catalog_file.exists():
             warning(feedback, f"Existing pipe catalog will be overwritten: {catalog_file}")
-        from ..utils.export_files import catalog_groups, publish_files, ModelReferences, pressure_value
         groups = catalog_groups(catalog_bytes, 4, encoding='latin-1')
         references = ModelReferences(epanet_file)
 
         # BUILD EXT FILE
-        ppnof = parser.SectionedText()
-        ppnof.sections['TITLE'] = ['; File generated automatically by Water Network Tools']
-        ppnof.sections['INP'] = [epanet_file]
-        ppnof.sections['OPTIONS'] = []
+        sections = {}
+        sections['TITLE'] = ['; File generated automatically by Water Network Tools']
+        sections['INP'] = [epanet_file]
+        sections['OPTIONS'] = []
         if selected_algorithms:
             words = ('Algorithm', *selected_algorithms) if legacy else selected_algorithms
-            ppnof.sections['OPTIONS'].append(parser.format_tokens(words))
-        ppnof.sections['PIPE_CATALOG'] = [catalog_file.name]
-        ppnof.sections['PRESSURES'] = []
-        ppnof.sections['PIPES'] = []
+            sections['OPTIONS'].append('    '.join(words))
+        sections['PIPE_CATALOG'] = [catalog_file.name]
+        sections['PRESSURES'] = []
+        sections['PIPES'] = []
 
         # PRESSURES SECTION
         ncnt = 0
@@ -226,7 +218,7 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
                 pressure_value(feature[pfield])
                 ncnt += 1
                 line = feature['id']+' '*4 + str(feature[pfield])
-                ppnof.sections['PRESSURES'].append(line)
+                sections['PRESSURES'].append(line)
 
         # PIPES SECTION
         pcnt = 0
@@ -237,12 +229,12 @@ class NetworkToPpnoAlgorithm(WntProcessingAlgorithm):
                 references.require('PIPES', feature['id'])
                 pcnt += 1
                 line = (feature['id']+' '*4 + str(feature[sfield]))
-                ppnof.sections['PIPES'].append(line)
+                sections['PIPES'].append(line)
 
         # WRITE EXT FILE
         try:
             text = ''.join('[' + name + ']\n' + '\n'.join(lines) + '\n\n'
-                           for name, lines in ppnof.sections.items())
+                           for name, lines in sections.items())
             if legacy:
                 text += '[END]\n'
             if feedback.isCanceled():

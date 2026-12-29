@@ -136,7 +136,8 @@ def test_pda_and_quality_controls_combine_with_workflow():
                    {'WORKFLOW': 1, 'EPANET_VERSION': 1, 'DEMAND_MODEL': 0}):
         assert not enabled(rules, values)
 def test_solver_references_distinguish_pipe_from_pump_and_zero_pressure(tmp_path):
-    from wnt.utils.export_files import ModelReferences, pressure_value
+    from wnt.utils.export_files import pressure_value
+    from wnt.utils.utils_epanet_model import ModelReferences
     model = tmp_path / 'model with spaces.inp'
     model.write_text('[JUNCTIONS]\nJ 0\n[RESERVOIRS]\nR 10\n[PIPES]\nP R J 10 100 120 0 CV\n[PUMPS]\nU R J POWER 1\n[TIMES]\nDURATION 24:00\n', encoding='latin-1')
     refs = ModelReferences(model)
@@ -163,3 +164,24 @@ def test_scratch_reference_validation_rejects_undefined_patterns():
     sections['OPTIONS'] = ['QUALITY TRACE MISSING']
     with pytest.raises(ValueError, match='trace node'):
         validate_model(sections)
+
+
+def test_catalog_header_encodings_and_comments():
+    from wnt.utils.export_files import catalog_has_section_header
+    for encoding in ('utf-8-sig', 'latin-1'):
+        assert catalog_has_section_header('[Tuberías] ; comment'.encode(encoding), encoding)
+        assert not catalog_has_section_header('G 100 120 ; [ignored]'.encode(encoding), encoding)
+
+
+def test_fire_controls_follow_modified_inp_and_reject_duplicate_ids(tmp_path):
+    from wnt.utils.parameter_rules import enabled, parameter_rules
+    model = tmp_path / 'model.inp'
+    rules = parameter_rules('network_to_pipesizing', 'FIRE_FLOW_2', {})
+    values = {'INPUT_EPANET': model, 'INPUT_FIRE_SCENARIOS': 'layer'}
+    assert not enabled(rules, values)
+    model.write_text('[TIMES]\nDURATION 0\n[END]\n')
+    assert enabled(rules, values)
+    model.write_text('[TIMES]\nDURATION 1:00\n[END]\n')
+    assert not enabled(rules, values)
+    model.write_text('[JUNCTIONS]\nN1 0\nN1 0\n[END]\n')
+    assert not enabled(rules, values)

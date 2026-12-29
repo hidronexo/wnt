@@ -13,7 +13,8 @@ from qgis.core import (Qgis,
 from qgis.core import QgsProcessingParameterBoolean
 from .base import WntProcessingAlgorithm, missing_fields
 from .messages import error, finish, info, start, warning
-from ..utils.export_files import catalog_groups, publish_files, ModelReferences, pressure_value
+from ..utils.export_files import catalog_groups, catalog_has_section_header, pressure_value, publish_files
+from ..utils.utils_epanet_model import ModelReferences
 
 
 class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
@@ -42,24 +43,6 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
 
     def createInstance(self):
         return NetworkToPipesizingAlgorithm()
-
-    @staticmethod
-    def _strip_catalog_comment(line):
-        """Return a catalog line without supported inline comments."""
-        return line.split(';', 1)[0].strip()
-
-    @classmethod
-    def _catalog_has_section_header(cls, catalog_bytes):
-        text = catalog_bytes.decode('utf-8-sig')
-        for line in text.splitlines():
-            clean_line = cls._strip_catalog_comment(line)
-            if clean_line.startswith('[') and clean_line.endswith(']'):
-                return True
-        return False
-
-    @classmethod
-    def _catalog_series(cls, catalog_bytes):
-        return catalog_groups(catalog_bytes, 3)
 
     @staticmethod
     def _relative_network_path(epanet_file, output_file):
@@ -292,9 +275,9 @@ class NetworkToPipesizingAlgorithm(WntProcessingAlgorithm):
 
         try:
             catalog_bytes = catalog_source.read_bytes()
-            if self._catalog_has_section_header(catalog_bytes):
+            if catalog_has_section_header(catalog_bytes, 'utf-8-sig'):
                 error(feedback, 'Pipe Sizer pipe catalog must not contain section headers')
-            known_series = self._catalog_series(catalog_bytes)
+            known_series = catalog_groups(catalog_bytes, 3)
             network_path = self._relative_network_path(epanet_file, output_file)
         except (UnicodeDecodeError, ValueError) as exc:
             error(feedback, str(exc))
