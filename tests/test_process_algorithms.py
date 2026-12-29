@@ -12,7 +12,8 @@ from wnt.processes import messages
 from wnt.processes.wnt_assign_demand import AssignDemandAlgorithm
 from wnt.processes.wnt_config_toolkit import ConfigToolkitAlgorithm
 from wnt.processes.wnt_network_to_graph import NetworkToGraphAlgorithm
-from wnt.processes.wnt_classify import ClassifyAlgorithm, topology_value
+from wnt.processes.wnt_classify import ClassifyAlgorithm
+from wnt.utils.utils_graph import topology_value
 from wnt.processes.wnt_connect_by_distance import ConnectByDistanceAlgorithm
 from wnt.processes.wnt_elevation_from_raster import ElevationFromRasterAlgorithm
 from wnt.processes.wnt_elevation_from_tin import ElevationFromTINAlgorithm

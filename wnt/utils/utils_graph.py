@@ -204,3 +204,11 @@ class Graph():
                 for label in component:
                     classified[label] = (topology, zone)
         return classified
+
+
+def topology_value(value):
+    """Return public topology labels for graph classifications."""
+    return {
+        "BRANCHED": "branched",
+        "MESHED": "mesh",
+    }.get(value, str(value).lower())

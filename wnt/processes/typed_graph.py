@@ -82,9 +82,8 @@ def process(algorithm, parameters, context, feedback):
         if name == 'node_degrees':
             return {'degree': degrees[identifier]}
         if name == 'classify':
-            from .wnt_classify import topology_value
             topology, zone = classified[identifier]
-            return {'topology': topology_value(topology), 'zone': zone}
+            return {'topology': graph.topology_value(topology), 'zone': zone}
         applicable = ('orphan nodes', 'duplicate nodes') if section in NODE_SECTIONS else ('undefined node links', 'duplicate links', 'loops')
         return {'issues': '; '.join(key for key in applicable if identifier in problems[key])}
 

@@ -148,7 +148,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
                 for feature in link_features:
                     cnt += 1
                     topology, zone = classified[feature['id']]
-                    updates[feature.id()] = {topology_idx: topology_value(topology), zone_idx: zone}
+                    updates[feature.id()] = {topology_idx: gr.topology_value(topology), zone_idx: zone}
                     if cnt % 100 == 0:
                         feedback.setProgress(75 + 25 * cnt / nofl)
                 return updates
@@ -188,7 +188,7 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
                 link_sink.addFeature(feature_copy(
                     feature,
                     newfields,
-                    updates={'topology': topology_value(topology), 'zone': zone},
+                    updates={'topology': gr.topology_value(topology), 'zone': zone},
                 ))
                 if cnt % 100 == 0:
                     feedback.setProgress(75 + 25 * cnt / nofl)
@@ -206,11 +206,3 @@ class ClassifyAlgorithm(WntProcessingAlgorithm):
 
         # OUTPUT
         return {self.OUTPUT_LINES: link_id}
-
-
-def topology_value(value):
-    """Return public topology labels for graph classifications."""
-    return {
-        "BRANCHED": "branched",
-        "MESHED": "mesh",
-    }.get(value, str(value).lower())
