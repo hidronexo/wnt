@@ -484,13 +484,14 @@
 &lt;li&gt;The path is stored in &lt;code&gt;toolkit.ini&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Configure this before importing EPANET simulation results.&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;EPANET toolkit libraries can be obtained from the EPA EPANET download page or from a compatible EPANET toolkit build.&lt;/p&gt;
+&lt;p&gt;QGIS and the EPANET toolkit library must have the same architecture. A 64-bit QGIS requires a 64-bit library, even on 64-bit Windows. EPANET toolkit libraries can be obtained from the EPA EPANET download page or from a compatible EPANET toolkit build.&lt;/p&gt;
         </source>
             <translation>&lt;p&gt;Define la ruta de la biblioteca del toolkit de EPANET.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;La ruta se guarda en &lt;code&gt;toolkit.ini&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;Configúrala antes de importar resultados de simulaciones de EPANET.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;p&gt;QGIS y la biblioteca EPANET deben tener la misma arquitectura. QGIS de 64 bits requiere una biblioteca de 64 bits, incluso en Windows de 64 bits.&lt;/p&gt;
 &lt;p&gt;Las bibliotecas del toolkit de EPANET pueden obtenerse desde la página de descargas de EPANET de la EPA o desde una compilación compatible del toolkit de EPANET.&lt;/p&gt;</translation>
         </message>
         <message>
@@ -1822,13 +1823,13 @@
             <source>&lt;p&gt;Exports six EPANET category layers to XML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; stores topology and domain property bags using the network name as both network and version name.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a pipe network with the selected standard network type: sanitary, storm, water or other.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a water pipe network.&lt;/li&gt;
 &lt;/ul&gt;
         </source>
             <translation>&lt;p&gt;Exporta las seis categorías de capas EPANET a XML.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; almacena la topología y las propiedades de dominio usando el nombre de red como nombre de red y de versión.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías con el tipo de red estándar seleccionado: sanitary, storm, water u other.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de tuberías de abastecimiento de agua.&lt;/li&gt;
 &lt;/ul&gt;</translation>
         </message>
     </context>

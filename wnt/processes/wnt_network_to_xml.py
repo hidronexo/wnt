@@ -241,7 +241,7 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
         return self.tr("""<p>Exports six EPANET category layers to XML.</p>
 <ul>
 <li><code>WNT Network XML</code> stores topology and domain property bags using the network name as both network and version name.</li>
-<li><code>LandXML 1.2</code> writes a pipe network with the selected standard network type: sanitary, storm, water or other.</li>
+<li><code>LandXML 1.2</code> writes a water pipe network.</li>
 </ul>
         """)
 
@@ -251,7 +251,6 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
             self.addParameter(QgsProcessingParameterFeatureSource('INPUT_' + category, category, [geometry], optional=True))
         self.addParameter(QgsProcessingParameterString(self.NETWORK_NAME, self.tr("Network name"), defaultValue="network"))
         self.addParameter(QgsProcessingParameterEnum(self.OUTPUT_FORMAT, self.tr("Output format"), options=list(self.OUTPUT_FORMATS), defaultValue=0))
-        self.addParameter(QgsProcessingParameterEnum(self.LANDXML_NETWORK_TYPE, self.tr("LandXML network type"), options=list(self.LANDXML_NETWORK_TYPES), defaultValue=self.LANDXML_NETWORK_TYPES.index("water")))
         self.addParameter(QgsProcessingParameterFileDestination(self.OUTPUT, self.tr("XML file"), fileFilter="*.xml"))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -276,8 +275,7 @@ class NetworkToXmlAlgorithm(WntProcessingAlgorithm):
                 node_fields, link_fields, node_features, link_features, _crs = wnt_layer_data(network)
                 write_landxml(temporary, node_features, link_features,
                               set(node_fields.names()), set(link_fields.names()), name,
-                              self.LANDXML_NETWORK_TYPES[self.parameterAsEnum(
-                                  parameters, self.LANDXML_NETWORK_TYPE, context)], crs)
+                              "water", crs)
             if feedback.isCanceled():
                 return {}
             publish_files({output: temporary.read_bytes()})
