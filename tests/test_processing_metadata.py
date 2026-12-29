@@ -332,3 +332,18 @@ def test_corrected_help_strings_are_exposed():
     assert algorithms["network_from_landxml"].displayName() == "Network from LandXML file"
     assert algorithms["network_from_epanet"].displayName() == "Import EPANET model from INP"
     assert algorithms["network_to_graph"].displayName() == "Network to graph file"
+
+
+@pytest.mark.parametrize('name', [
+    'hydrant_pairs', 'connect_by_distance', 'config_toolkit', 'network_to_graph', 'merge_networks',
+])
+def test_native_forms_keep_processing_safeguards(name):
+    from wnt.processes.base import WntCoreAlgorithm
+
+    provider = WaterNetworkToolsProvider()
+    provider.loadAlgorithms()
+    algorithm = next(a for a in provider.algorithms() if a.name() == name)
+    assert isinstance(algorithm, WntCoreAlgorithm)
+    assert not any(p.metadata().get('widget_wrapper') for p in algorithm.parameterDefinitions())
+    assert not any(p.metadata().get('wnt_enabled_when') for p in algorithm.parameterDefinitions())
+    assert algorithm.flags() & Qgis.ProcessingAlgorithmFlag.NoThreading

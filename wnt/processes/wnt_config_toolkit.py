@@ -4,7 +4,7 @@ from qgis.core import (
                        QgsProcessingOutputString,
                        QgsProcessingParameterFile
                        )
-from .base import WntProcessingAlgorithm
+from .base import WntCoreAlgorithm
 from .messages import error, finish, info, start
 from ..utils.utils_epanet_api import (
     EpanetConfigurationError,
@@ -14,7 +14,7 @@ from ..utils.utils_epanet_api import (
     write_toolkit_library_path,
 )
 
-class ConfigToolkitAlgorithm(WntProcessingAlgorithm):
+class ConfigToolkitAlgorithm(WntCoreAlgorithm):
     """
     Set the EPANET library path in toolkit.ini.
     """
@@ -118,4 +118,3 @@ class ConfigToolkitAlgorithm(WntProcessingAlgorithm):
 
         # OUTPUT
         return {self.OUTPUT: str(init_file)}
-

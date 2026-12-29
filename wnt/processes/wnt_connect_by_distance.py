@@ -10,12 +10,12 @@ from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterNumber,
                        QgsSpatialIndex)
-from .base import WntProcessingAlgorithm, missing_fields, require_projected_crs, set_progress
+from .base import WntCoreAlgorithm, missing_fields, require_projected_crs, set_progress
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
 
 
-class ConnectByDistanceAlgorithm(WntProcessingAlgorithm):
+class ConnectByDistanceAlgorithm(WntCoreAlgorithm):
     """
     Connect entities by distance.
     """

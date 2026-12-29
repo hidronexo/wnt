@@ -3,12 +3,12 @@
 from qgis.core import (Qgis,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFileDestination)
-from .base import WntProcessingAlgorithm, missing_fields
+from .base import WntCoreAlgorithm, missing_fields
 from ..utils import utils_graph as graph
 from .messages import error, finish, info, start
 
 
-class NetworkToGraphAlgorithm(WntProcessingAlgorithm):
+class NetworkToGraphAlgorithm(WntCoreAlgorithm):
     """
     Set the node elevation from a DEM in raster format.
     """
