@@ -120,6 +120,7 @@ def test_typed_xml_preserves_cv_direction_and_categories(tmp_path):
     source.dataProvider().changeAttributeValues({feature.id(): {4: 'CV', 5: 150}})
     exporter = NetworkToXmlAlgorithm()
     exporter.initAlgorithm()
+    assert exporter.parameterDefinition(exporter.LANDXML_NETWORK_TYPE) is None
     context = QgsProcessingContext()
     output = str(tmp_path / 'network.xml')
     exporter.processAlgorithm({'INPUT_JUNCTIONS': layer(True, [['J']]),

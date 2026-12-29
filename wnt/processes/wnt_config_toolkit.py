@@ -64,7 +64,7 @@ class ConfigToolkitAlgorithm(WntCoreAlgorithm):
 <li>The path is stored in <code>toolkit.ini</code>.</li>
 <li>Configure this before importing EPANET simulation results.</li>
 </ul>
-<p>EPANET toolkit libraries can be obtained from the EPA EPANET download page or from a compatible EPANET toolkit build.</p>
+<p>QGIS and the EPANET toolkit library must have the same architecture. A 64-bit QGIS requires a 64-bit library, even on 64-bit Windows. EPANET toolkit libraries can be obtained from the EPA EPANET download page or from a compatible EPANET toolkit build.</p>
         ''')
 
     def initAlgorithm(self, config=None):
