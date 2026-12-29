@@ -270,3 +270,26 @@ def test_inp_import_without_coordinates_keeps_typed_objects(tmp_path):
     result = algorithm.processAlgorithm({'INPUT': str(source), 'CRS': 'EPSG:25830', **destinations}, context, QgsProcessingFeedback())
     assert context.getMapLayer(result['OUTPUT_JUNCTIONS']).featureCount() == 1
     assert context.getMapLayer(result['OUTPUT_PIPES']).featureCount() == 1
+
+
+
+@pytest.mark.parametrize("distance, expected", [(0.49, 1), (0.5, 1), (0.51, 2)])
+def test_merge_tolerance_is_inclusive_and_sources_are_unchanged(distance, expected):
+    alg = MergeNetworksAlgorithm()
+    alg.initAlgorithm()
+    context = QgsProcessingContext()
+    first = layer(True, [['A']])
+    second = layer(True, [['B']])
+    fid = next(second.getFeatures()).id()
+    geometry = QgsGeometry.fromWkt(f'POINT ({distance} 0)')
+    assert second.dataProvider().changeGeometryValues({fid: geometry})
+    result = alg.processAlgorithm({
+        'CRS': 'EPSG:25830', 'TOLERANCE': 0.5,
+        'INPUT_JUNCTIONS_1': first, 'INPUT_JUNCTIONS_2': second,
+    }, context, QgsProcessingFeedback())
+    output = context.getMapLayer(result['OUTPUT_JUNCTIONS'])
+    assert output.featureCount() == expected
+    assert next(first.getFeatures())['id'] == 'A'
+    unchanged = next(second.getFeatures())
+    assert unchanged['id'] == 'B'
+    assert unchanged.geometry().asPoint().x() == pytest.approx(distance)
