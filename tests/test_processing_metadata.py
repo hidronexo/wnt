@@ -71,7 +71,7 @@ def test_all_algorithms_expose_metadata_and_parameters():
     provider = WaterNetworkToolsProvider()
     provider.loadAlgorithms()
 
-    assert len(provider.algorithms()) == 24
+    assert len(provider.algorithms()) == 26
 
     for algorithm in provider.algorithms():
         clone = algorithm.createInstance()

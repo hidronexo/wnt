@@ -7,6 +7,7 @@ from qgis.core import (QgsFeature,
                        QgsLineString,
                        QgsPoint,
                        QgsProcessing,
+                       QgsProcessingAlgorithm,
                        QgsProcessingParameterDistance,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
@@ -35,6 +36,9 @@ class HydrantPairsAlgorithm(WntCoreAlgorithm):
         Create a instance and return a new copy of algorithm.
         """
         return HydrantPairsAlgorithm()
+
+    def flags(self):
+        return super().flags() | QgsProcessingAlgorithm.FlagHideFromToolbox
 
     def name(self):
         """

@@ -1852,5 +1852,71 @@
             <source>Pattern and category by field (JSON)</source>
             <translation>Patrón y categoría por campo (JSON)</translation>
         </message>
-    </context>
+        <message>
+        <source>&lt;p&gt;Creates multipoint combinations of two or more hydrants.&lt;/p&gt;
+&lt;p&gt;Every hydrant must be reachable within the group by a chain of separations strictly below the maximum. All connected subsets up to the selected size are included.&lt;/p&gt;
+&lt;p&gt;Missing hydrant types are written as DEFAULT. Unused fields in smaller groups are left empty.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Crea combinaciones multipunto de dos o más hidrantes.&lt;/p&gt;
+&lt;p&gt;Todos los hidrantes deben estar conectados dentro del grupo por una cadena de separaciones estrictamente inferiores a la distancia máxima. Se incluyen todos los subconjuntos conexos hasta el tamaño indicado.&lt;/p&gt;
+&lt;p&gt;Se escribe DEFAULT cuando falta el tipo. Los campos sobrantes de los grupos más pequeños quedan vacíos.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Groups pipes, pumps and valves that join the same two nodes in either direction.&lt;/p&gt;
+&lt;p&gt;parallel_count includes the link itself. parallel_id is shared by the members of each group and is empty for single links, loops and missing endpoints.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Agrupa las tuberías, bombas y válvulas que unen los dos mismos nudos en cualquier sentido.&lt;/p&gt;
+&lt;p&gt;parallel_count incluye el propio enlace. parallel_id es común a los integrantes del grupo y queda vacío en enlaces aislados, bucles y enlaces sin extremos.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Add parallel link fields</source>
+        <translation>Añadir campos de enlaces en paralelo</translation>
+    </message>
+    <message>
+        <source>Anomalous line geometry</source>
+        <translation>Geometría de línea anómala</translation>
+    </message>
+    <message>
+        <source>Detect parallel links</source>
+        <translation>Detectar enlaces en paralelo</translation>
+    </message>
+    <message>
+        <source>Geometry checks require a common projected CRS.</source>
+        <translation>Las comprobaciones geométricas requieren un SRC proyectado común.</translation>
+    </message>
+    <message>
+        <source>Geometry tolerance (CRS units)</source>
+        <translation>Tolerancia geométrica (unidades del SRC)</translation>
+    </message>
+    <message>
+        <source>Hydrant combinations</source>
+        <translation>Combinaciones de hidrantes</translation>
+    </message>
+    <message>
+        <source>Hydrant combinations layer</source>
+        <translation>Capa de combinaciones de hidrantes</translation>
+    </message>
+    <message>
+        <source>Hydrant type field</source>
+        <translation>Campo de tipo de hidrante</translation>
+    </message>
+    <message>
+        <source>Maximum hydrants per combination</source>
+        <translation>Máximo de hidrantes por combinación</translation>
+    </message>
+    <message>
+        <source>Overlapping nodes</source>
+        <translation>Nudos superpuestos</translation>
+    </message>
+    <message>
+        <source>Overlapping pipes</source>
+        <translation>Tuberías superpuestas</translation>
+    </message>
+    <message>
+        <source>Parallel links</source>
+        <translation>Enlaces en paralelo</translation>
+    </message>
+    <message>
+        <source>Use new output layers for geometry checks.</source>
+        <translation>Usa capas de salida nuevas para las comprobaciones geométricas.</translation>
+    </message>
+</context>
 </TS>

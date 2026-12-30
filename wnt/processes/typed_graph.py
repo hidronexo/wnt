@@ -6,6 +6,7 @@ from qgis.core import (QgsFields,
                        QgsProcessingException,
                        QgsProcessingParameterDefinition,
                        QgsProcessingParameterFeatureSink,
+                       QgsVariantUtils,
                        QgsProcessingParameterFeatureSource,
                        QgsWkbTypes)
 
@@ -14,13 +15,42 @@ from ..utils.utils_epanet_model import NODE_SECTIONS, LINK_SECTIONS, PHYSICAL_SE
 from ..utils import utils_graph as graph
 
 
+def _geometric_problems(algorithm, parameters, context, feedback, updating,
+                        node_sources, link_sources, features, pipe_sections):
+    value = parameters.get(algorithm.GEOMETRY_TOLERANCE)
+    if value is None or value == '':
+        return {}
+    if updating:
+        raise QgsProcessingException(algorithm.tr('Use new output layers for geometry checks.'))
+    sources = {**node_sources, **link_sources}
+    crs_list = [source.sourceCrs() for source in sources.values()]
+    if not crs_list or any(not crs.isValid() or crs.isGeographic() or crs != crs_list[0] for crs in crs_list):
+        raise QgsProcessingException(algorithm.tr('Geometry checks require a common projected CRS.'))
+    tolerance = algorithm.parameterAsDouble(parameters, algorithm.GEOMETRY_TOLERANCE, context)
+    from ..utils.utils_network_geometry import geometry_issues
+
+    def records(sections):
+        return [((section, f.id()), f.geometry()) for section in sections for f in features.get(section, ())]
+
+    return geometry_issues(records(node_sources), records(link_sources), records(pipe_sections),
+                           tolerance, feedback.isCanceled)
+
+
+def _geometry_label(algorithm, label):
+    return {
+        'Overlapping nodes': algorithm.tr('Overlapping nodes'),
+        'Overlapping pipes': algorithm.tr('Overlapping pipes'),
+        'Anomalous line geometry': algorithm.tr('Anomalous line geometry'),
+    }[label]
+
+
 def configure(algorithm):
     """Expose typed layers and keep old parameters only for saved callers."""
     for name in ('INPUT_NODES', 'INPUT_LINES', 'OUTPUT_NODES', 'OUTPUT_LINES'):
         parameter = algorithm.parameterDefinition(name)
         if parameter is not None:
             parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagHidden | QgsProcessingParameterDefinition.FlagOptional)
-    categories = LINK_SECTIONS if algorithm.name() == 'classify' else PHYSICAL_SECTIONS
+    categories = LINK_SECTIONS if algorithm.name() in ('classify', 'parallel_links') else PHYSICAL_SECTIONS
     for section in categories:
         geometry = QgsProcessing.TypeVectorPoint if section in NODE_SECTIONS else QgsProcessing.TypeVectorLine
         algorithm.addParameter(QgsProcessingParameterFeatureSource('INPUT_' + section, section, [geometry], optional=True))
@@ -38,8 +68,8 @@ def requested(parameters):
 def process(algorithm, parameters, context, feedback):
     """Evaluate the complete graph and return results to their original categories."""
     name = algorithm.name()
-    updating = name != 'network_to_graph' and algorithm.parameterAsEnum(parameters, 'OUTPUT_MODE', context) == 1
-    categories = LINK_SECTIONS if name == 'classify' else PHYSICAL_SECTIONS
+    updating = name not in ('network_to_graph', 'parallel_links') and algorithm.parameterAsEnum(parameters, 'OUTPUT_MODE', context) == 1
+    categories = LINK_SECTIONS if name in ('classify', 'parallel_links') else PHYSICAL_SECTIONS
     sources = {}
     features = {}
     for section in categories:
@@ -61,7 +91,7 @@ def process(algorithm, parameters, context, feedback):
     if name == 'classify':
         node_ids = list({node for _, start, end in links for node in (start, end)})
     problems = graph.validate_records(node_ids, links)
-    if name != 'validate' and any(problems[key] for key in ('duplicate nodes', 'duplicate links', 'undefined node links', 'loops')):
+    if name not in ('validate', 'parallel_links') and any(problems[key] for key in ('duplicate nodes', 'duplicate links', 'undefined node links', 'loops')):
         raise QgsProcessingException(str({key: sorted(value) for key, value in problems.items() if value}))
     if feedback.isCanceled():
         return {}
@@ -69,7 +99,24 @@ def process(algorithm, parameters, context, feedback):
         path = algorithm.parameterAsFileOutput(parameters, algorithm.OUTPUT, context)
         graph.graph_from_records(node_ids, links, path)
         return {algorithm.OUTPUT: path}
-    degrees = graph.node_degrees_from_records(node_ids, links)
+    def endpoint(feature, field):
+        value = feature[field]
+        return None if QgsVariantUtils.isNull(value) else value
+
+    parallel = {}
+    geometric = {}
+    if name in ('parallel_links', 'validate'):
+        parallel = graph.parallel_groups(
+            (endpoint(feature, 'start'), endpoint(feature, 'end'))
+            for section in LINK_SECTIONS for feature in features.get(section, []))
+    if name == 'validate':
+        nodes = {key: source for key, source in sources.items() if key in NODE_SECTIONS}
+        lines = {key: source for key, source in sources.items() if key in LINK_SECTIONS}
+        geometric = _geometric_problems(algorithm, parameters, context, feedback, updating,
+                                        nodes, lines, features, {'PIPES'})
+        if feedback.isCanceled():
+            return {}
+    degrees = graph.node_degrees_from_records(node_ids, links) if name == 'node_degrees' else {}
     classified = {}
     if name == 'classify':
         network = graph.Graph()
@@ -79,16 +126,27 @@ def process(algorithm, parameters, context, feedback):
 
     def updates(section, feature):
         identifier = str(feature['id'])
+        pair = None if section in NODE_SECTIONS else graph.parallel_key(
+            endpoint(feature, 'start'), endpoint(feature, 'end'))
+        if name == 'parallel_links':
+            count, group = parallel.get(pair, (1, None))
+            return {'parallel_count': count, 'parallel_id': group}
         if name == 'node_degrees':
             return {'degree': degrees[identifier]}
         if name == 'classify':
             topology, zone = classified[identifier]
             return {'topology': graph.topology_value(topology), 'zone': zone}
         applicable = ('orphan nodes', 'duplicate nodes') if section in NODE_SECTIONS else ('undefined node links', 'duplicate links', 'loops')
-        return {'issues': '; '.join(key for key in applicable if identifier in problems[key])}
+        labels = [key for key in applicable if identifier in problems[key]]
+        if pair in parallel:
+            labels.append(algorithm.tr('Parallel links'))
+        labels.extend(_geometry_label(algorithm, label) for label in geometric.get((section, feature.id()), ()))
+        return {'issues': '; '.join(labels)}
 
     field_defs = ([qfield('degree', QVariant.Int)] if name == 'node_degrees' else
                   [qfield('topology'), qfield('zone', QVariant.Int)] if name == 'classify' else [qfield('issues')])
+    if name == 'parallel_links':
+        field_defs = [qfield('parallel_count', QVariant.Int), qfield('parallel_id')]
     result = {}
     edits = []
     for section, source in sources.items():
@@ -109,6 +167,8 @@ def process(algorithm, parameters, context, feedback):
             destinations = dict(parameters)
             destinations.setdefault(output, 'TEMPORARY_OUTPUT')
             geometry = QgsWkbTypes.Point if section in NODE_SECTIONS else QgsWkbTypes.LineString
+            if name in ('parallel_links', 'validate') and hasattr(source, 'wkbType'):
+                geometry = source.wkbType()
             sink, result[output] = algorithm.parameterAsSink(destinations, output, context, fields, geometry, source.sourceCrs())
             for feature in features[section]:
                 if feedback.isCanceled():
