@@ -1918,5 +1918,99 @@
         <source>Use new output layers for geometry checks.</source>
         <translation>Usa capas de salida nuevas para las comprobaciones geométricas.</translation>
     </message>
+    <message>
+        <source>&lt;p&gt;Exports six EPANET category layers to XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; stores topology and domain property bags using the network name as both network and version name.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; writes a water pipe network. Each link must have section dimensions and both invert elevations. Input engineering units default to metres and millimetres. Use the advanced option for feet and inches.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+        <translation>&lt;p&gt;Exporta las seis categorías de capas EPANET a XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; almacena la topología y las propiedades de dominio usando el nombre de red como nombre de red y de versión.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;LandXML 1.2&lt;/code&gt; escribe una red de abastecimiento. Cada conducción requiere dimensiones de sección y cotas de solera en ambos extremos. Las unidades de entrada son metros y milímetros por defecto. Usa la opción avanzada para pies y pulgadas.&lt;/li&gt;
+&lt;/ul&gt;
+        </translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Imports pipe networks from a LandXML 1.2 file.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Creates structure and pipe layers from sanitary, storm and other networks for future integration with SWMM.&lt;/li&gt;
+&lt;li&gt;Choose a network from the list or leave it blank to load all supported networks.&lt;/li&gt;
+&lt;li&gt;Uses the coordinate reference system stored in the LandXML file when available.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+        <translation>&lt;p&gt;Importa redes de tuberías desde un archivo LandXML 1.2.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Crea capas de estructuras y conducciones de redes sanitary, storm y other para una futura integración con SWMM.&lt;/li&gt;
+&lt;li&gt;Selecciona una red o deja el campo vacío para cargar todas las redes admitidas.&lt;/li&gt;
+&lt;li&gt;Usa el sistema de referencia del archivo LandXML si está disponible.&lt;/li&gt;
+&lt;/ul&gt;
+        </translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Imports the six EPANET categories from WNT Network XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;WNT Network XML&lt;/code&gt; files load the latest version of each selected network.&lt;/li&gt;
+&lt;li&gt;Use the dedicated LandXML importer for sewer and drainage networks.&lt;/li&gt;
+&lt;li&gt;Choose a network from the list or leave it blank to load all networks.&lt;/li&gt;
+&lt;/ul&gt;
+        </source>
+        <translation>&lt;p&gt;Importa las seis categorías EPANET desde WNT Network XML.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Los archivos &lt;code&gt;WNT Network XML&lt;/code&gt; cargan la última versión de cada red seleccionada.&lt;/li&gt;
+&lt;li&gt;Usa el importador LandXML específico para redes de saneamiento y drenaje.&lt;/li&gt;
+&lt;li&gt;Selecciona una red o deja el campo vacío para cargar todas las redes.&lt;/li&gt;
+&lt;/ul&gt;
+        </translation>
+    </message>
+    <message>
+        <source>Conduits</source>
+        <translation>Conducciones</translation>
+    </message>
+    <message>
+        <source>Import sewer and drainage network from LandXML</source>
+        <translation>Importar red de saneamiento y drenaje desde LandXML</translation>
+    </message>
+    <message>
+        <source>LandXML input engineering units</source>
+        <translation>Unidades de entrada para exportar a LandXML</translation>
+    </message>
+    <message>
+        <source>Metric (m, mm)</source>
+        <translation>Métricas (m, mm)</translation>
+    </message>
+    <message>
+        <source>No sanitary, storm or other LandXML networks found.</source>
+        <translation>No se han encontrado redes LandXML de tipo sanitary, storm u other.</translation>
+    </message>
+    <message>
+        <source>Select a WNT Network XML file with EPANET models.</source>
+        <translation>Selecciona un archivo WNT Network XML con modelos EPANET.</translation>
+    </message>
+    <message>
+        <source>Selected network is not an EPANET model: </source>
+        <translation>La red seleccionada no es un modelo EPANET: </translation>
+    </message>
+    <message>
+        <source>Skipped unsupported LandXML network: </source>
+        <translation>Red LandXML no admitida omitida: </translation>
+    </message>
+    <message>
+        <source>Structures</source>
+        <translation>Estructuras</translation>
+    </message>
+    <message>
+        <source>The DEM must use the output network CRS.</source>
+        <translation>El MDE debe usar el SRC de salida de la red.</translation>
+    </message>
+    <message>
+        <source>US customary (ft, in)</source>
+        <translation>Estadounidenses (pies, pulgadas)</translation>
+    </message>
+    <message>
+        <source>Unsupported LandXML network type. Expected sanitary, storm or other: </source>
+        <translation>Tipo de red LandXML no admitido. Se requiere sanitary, storm u other: </translation>
+    </message>
 </context>
 </TS>

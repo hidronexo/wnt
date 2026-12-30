@@ -207,15 +207,18 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
             self.widget.setEditText(value)
 
 
-def _network_names(path):
+def _network_names(path, *, sewer=False):
     """Read network choices only when a file has been selected."""
     from ..utils.safe_xml import parse
 
     root = parse(path).getroot()
+    if sewer:
+        from ..utils.utils_landxml import sewer_network_names
+
+        return sewer_network_names(root)
     if root.tag == 'wntNetworkStore':
         return [network.get('id') for network in root.findall('network')]
-    return [item.get('name') for item in root.iter()
-            if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+    return []
 
 
 class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
@@ -225,10 +228,11 @@ class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
         current = self.value()
         names = []
         reason = ''
+        sewer = self.parameterDefinition().metadata().get("sewer_networks", False)
         try:
             path = self._selected_file()
             if path and Path(path).is_file():
-                names = _network_names(path)
+                names = _network_names(path, sewer=sewer)
         except (OSError, ValueError, SyntaxError) as exc:
             reason = str(exc)
         self.widget.blockSignals(True)
@@ -306,6 +310,7 @@ def configure_native_panel(panel):
 
 def connect_file_choices(wrapper, file_wrapper, network_names):
     """Use a combo to edit the string the native wrapper supplies to Processing."""
+    sewer = wrapper.parameterDefinition().metadata().get("sewer_networks", False)
     editor = wrapper.wrappedWidget()
     combo = QComboBox(editor.parentWidget())
     combo.setObjectName('wnt_file_choice_' + wrapper.parameterDefinition().name())
@@ -326,7 +331,7 @@ def connect_file_choices(wrapper, file_wrapper, network_names):
         if path and Path(path).is_file():
             try:
                 if network_names:
-                    names = _network_names(path)
+                    names = _network_names(path, sewer=sewer)
                     names = [''] + [name for name in dict.fromkeys(names) if name]
                 else:
                     from ..utils.utils_tin import surface_names

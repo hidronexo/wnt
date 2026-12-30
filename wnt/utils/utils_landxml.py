@@ -1,5 +1,6 @@
 """LandXML pipe network parser."""
 
+from math import isfinite
 import re
 from .safe_xml import parse as safe_xml_parse
 
@@ -101,7 +102,15 @@ GRAVITY_LINK_FIELDS = (
 WATER = "water"
 SANITARY = "sanitary"
 STORM = "storm"
-GRAVITY_TYPES = {SANITARY, STORM}
+OTHER = "other"
+SEWER_TYPES = {SANITARY, STORM, OTHER}
+GRAVITY_TYPES = SEWER_TYPES
+
+_LINEAR_METRES = {
+    "millimeter": 0.001, "centimeter": 0.01, "meter": 1.0, "kilometer": 1000.0,
+    "inch": 0.0254, "foot": 0.3048, "feet": 0.3048, "USSurveyFoot": 1200 / 3937,
+    "mile": 1609.344, "miles": 1609.344,
+}
 
 
 def xmlname(name):
@@ -178,14 +187,14 @@ def fields_for_network_type(net_type):
     return GRAVITY_NODE_FIELDS, GRAVITY_LINK_FIELDS
 
 
-def _network_type(pipenetwork):
+def _network_type(pipenetwork, *, declared_only=False):
     net_type = (
-        pipenetwork.attrib.get("pipeNetworkType")
-        or pipenetwork.attrib.get("pipeNetType")
+        pipenetwork.attrib.get("pipeNetType")
+        or pipenetwork.attrib.get("pipeNetworkType")
         or ""
     ).strip().lower()
-    if net_type in {WATER, SANITARY, STORM}:
-        return net_type
+    if declared_only or net_type in SEWER_TYPES | {WATER}:
+        return net_type or "unspecified"
 
     name = pipenetwork.attrib.get("name", "")
     if re.search(r"(agua|potable)", name, flags=re.IGNORECASE):
@@ -201,12 +210,15 @@ def _new_record(fields):
     return {field: None for field in fields}
 
 
-def _center_xy(struct):
+def _center_xy(struct, points=None):
     """Return a LandXML northing/easting point as a QGIS ``(x, y)`` pair."""
     center = struct.find(xmlname("Center"))
-    if center is None or not center.text:
+    if center is None:
         return None, None
-    values = center.text.split()
+    coordinates = (center.text or "").strip()
+    if not coordinates and points:
+        coordinates = points.get(center.get("pntRef") or center.get("refPnt"), "")
+    values = coordinates.split()
     if len(values) < 2:
         return None, None
     northing = _float(values[0])
@@ -249,24 +261,33 @@ def _inverts_by_pipe(struct, node_id, invert_elv, origin):
     return inverts
 
 
-def _section_data(pipe):
-    for child in list(pipe):
+def _section_data(pipe, units=None):
+    def dimension(value, unit_name):
+        unit = (units or {}).get(unit_name) or (units or {}).get("linearUnit")
+        scale = _LINEAR_METRES.get(unit)
+        if scale is None:
+            return _dim_m(value)
+        number = _float(value)
+        return _round(number * scale) if number is not None else None
+
+    for child in pipe:
         if child.tag == xmlname("CircPipe"):
-            dim = _dim_m(child.attrib.get("diameter"))
-            return "circular", dim, 0.0
+            return "circular", dimension(child.get("diameter"), "diameterUnit"), 0.0
         if child.tag == xmlname("RectPipe"):
-            height = _dim_m(child.attrib.get("height"))
-            width = _dim_m(child.attrib.get("width"))
-            return "box", height, width
-        if child.tag == xmlname("EggPipe"):
-            height = _dim_m(child.attrib.get("height") or child.attrib.get("diameter"))
-            width = _dim_m(child.attrib.get("width"))
-            return "egg", height, width
+            return "box", dimension(child.get("height"), "heightUnit"), dimension(child.get("width"), "widthUnit")
+        if child.tag in {xmlname("EggPipe"), xmlname("ElliPipe")}:
+            shape = "egg" if child.tag == xmlname("EggPipe") else "ellipse"
+            height = dimension(child.get("height") or child.get("diameter"), "heightUnit")
+            return shape, height, dimension(child.get("span") or child.get("width"), "widthUnit")
+        if child.tag == xmlname("Channel"):
+            return "channel", dimension(child.get("height"), "heightUnit"), dimension(child.get("widthBottom"), "widthUnit")
     return None, None, None
 
 
 def _pipe_material(pipe):
-    return _text(pipe.attrib.get("material") or pipe.attrib.get("mat"))
+    value = pipe.get("material") or pipe.get("mat") or next(
+        (child.get("material") for child in pipe if child.get("material")), None)
+    return _text(value)
 
 
 def _pipe_roughness(pipe, net_type):
@@ -275,6 +296,9 @@ def _pipe_roughness(pipe, net_type):
         or pipe.attrib.get("manning")
         or pipe.attrib.get("n")
     )
+    if value is None:
+        key = "hazenWilliams" if net_type == WATER else "mannings"
+        value = next((child.get(key) for child in pipe if child.get(key)), None)
     if value is not None:
         return _float(value)
     return 140.0 if net_type == WATER else 0.013
@@ -327,7 +351,7 @@ def _node_record(origin, net_type, node_id, struct):
     return record
 
 
-def _link_record(origin, net_type, link_id, pipe, inverts, nodes):
+def _link_record(origin, net_type, link_id, pipe, inverts, nodes, units=None):
     _, link_fields = fields_for_network_type(net_type)
     record = _new_record(link_fields)
     start = _clean_id(pipe.attrib.get("refStart"), origin)
@@ -339,7 +363,7 @@ def _link_record(origin, net_type, link_id, pipe, inverts, nodes):
     record["end"] = end
     record["length"] = _round(_float(pipe.attrib.get("length")), 3)
 
-    shape, dim1, dim2 = _section_data(pipe)
+    shape, dim1, dim2 = _section_data(pipe, units)
     if net_type == WATER:
         record["type"] = _water_link_type(pipe)
         record["diameter"] = _diameter_mm(pipe.attrib.get("diameter") or dim1)
@@ -367,7 +391,26 @@ def _link_record(origin, net_type, link_id, pipe, inverts, nodes):
     return record
 
 
-def network_from_xml(xmlfn):
+def sewer_network_names(root):
+    """List admissible names with the same disambiguation used by the parser."""
+    return [key for key, network in _named_networks(root)
+            if _network_type(network, declared_only=True) in SEWER_TYPES]
+
+
+def _named_networks(root):
+    keys = set()
+    for network in root.iter(xmlname("PipeNetwork")):
+        name = _strip_text(network.get("name")) or "network"
+        key = name
+        suffix = 2
+        while key in keys:
+            key = f"{name}_{suffix}"
+            suffix += 1
+        keys.add(key)
+        yield key, network
+
+
+def network_from_xml(xmlfn, *, sewer_only=False):
     """Import all LandXML pipe networks into a unified WNT schema."""
     tree = safe_xml_parse(xmlfn)
     root = tree.getroot()
@@ -381,10 +424,27 @@ def network_from_xml(xmlfn):
             wkt_crs = crs.attrib["ogcWktCode"]
 
     networks = {}
-    for pipenetwork in root.iter(xmlname("PipeNetwork")):
+    points = {}
+    if sewer_only:
+        for point in root.iter(xmlname("CgPoint")):
+            if point.get("name") and point.text:
+                points[point.get("name")] = point.text
+    document_units = root.find(xmlname("Units"))
+    document_units = next(iter(document_units), None) if document_units is not None else None
+    for network_key, pipenetwork in _named_networks(root):
         origin = _strip_text(pipenetwork.attrib.get("name")) or ""
-        net_type = _network_type(pipenetwork)
+        net_type = _network_type(pipenetwork, declared_only=sewer_only)
+        if sewer_only and net_type not in SEWER_TYPES:
+            networks[network_key] = {"net_type": net_type, "layer_base": _layer_base_name(network_key)}
+            continue
+        warnings = []
+        declared_units = pipenetwork.find(f"{xmlname('Pipes')}/{xmlname('Units')}")
+        declared_units = next(iter(declared_units), None) if declared_units is not None else document_units
+        units = declared_units.attrib if sewer_only and declared_units is not None else None
         node_fields, link_fields = fields_for_network_type(net_type)
+        if sewer_only:
+            node_fields = (*node_fields, "struct_type", "description")
+            link_fields = (*link_fields, "material", "geom_width_top", "description")
         nodes = {}
         links = {}
         inverts = {}
@@ -393,11 +453,20 @@ def network_from_xml(xmlfn):
             if struct.attrib.get("desc") == "Dummy Null Structure for LandXML purposes":
                 continue
             node_id = _clean_id(struct.attrib.get("name"), origin)
-            if not node_id:
+            if not node_id or node_id in nodes:
+                warnings.append(f"{network_key}: missing or duplicate structure ID: {node_id}")
                 continue
             node = _node_record(origin, net_type, node_id, struct)
-            node["x"], node["y"] = _center_xy(struct)
-            if node["x"] is None or node["y"] is None:
+            if sewer_only:
+                node["description"] = struct.get("desc")
+                node["struct_type"] = next(
+                    (kind for kind in ("CircStruct", "RectStruct", "InletStruct", "OutletStruct", "Connection")
+                     if struct.find(xmlname(kind)) is not None), None)
+                node["type"] = {"InletStruct": "inlet", "OutletStruct": "outfall"}.get(
+                    node["struct_type"], node["type"])
+            node["x"], node["y"] = _center_xy(struct, points)
+            if not all(value is not None and isfinite(value) for value in (node["x"], node["y"])):
+                warnings.append(f"{network_key}: structure {node_id} has invalid or missing coordinates")
                 continue
             if net_type in GRAVITY_TYPES:
                 inverts.update(_inverts_by_pipe(struct, node_id, node["invert_elv"], origin))
@@ -407,20 +476,27 @@ def network_from_xml(xmlfn):
             link_id = _clean_id(pipe.attrib.get("name"), origin)
             start = _clean_id(pipe.attrib.get("refStart"), origin)
             end = _clean_id(pipe.attrib.get("refEnd"), origin)
-            if not link_id or start not in nodes or end not in nodes:
+            if not link_id or link_id in links or start not in nodes or end not in nodes:
+                warnings.append(f"{network_key}: skipped pipe {link_id} with missing or duplicate ID or unresolved endpoints ({start}, {end})")
                 continue
-            link = _link_record(origin, net_type, link_id, pipe, inverts, nodes)
+            link = _link_record(origin, net_type, link_id, pipe, inverts, nodes, units)
+            if sewer_only:
+                link["material"] = _pipe_material(pipe)
+                link["description"] = pipe.get("desc")
+                channel = pipe.find(xmlname("Channel"))
+                width = channel.get("widthTop") if channel is not None else None
+                scale = _LINEAR_METRES.get((units or {}).get("widthUnit") or (units or {}).get("linearUnit"))
+                number = _float(width)
+                link["geom_width_top"] = (_round(number * scale) if number is not None and scale is not None
+                                          else _dim_m(width))
             if net_type in GRAVITY_TYPES and (
                 link["inv_start"] is None or link["inv_end"] is None
             ):
-                continue
+                if not sewer_only:
+                    continue
+                warnings.append(f"{network_key}: pipe {link_id} has missing invert elevations")
             links[link_id] = link
 
-        network_key = origin
-        suffix = 2
-        while network_key in networks:
-            network_key = f"{origin}_{suffix}" if origin else f"network_{suffix}"
-            suffix += 1
         networks[network_key] = {
             "nodes": nodes,
             "links": links,
@@ -428,6 +504,7 @@ def network_from_xml(xmlfn):
             "node_fields": node_fields,
             "link_fields": link_fields,
             "layer_base": _layer_base_name(network_key),
+            "warnings": warnings,
         }
 
     data = {"networks": networks, "node_fields": NODE_FIELDS, "link_fields": LINK_FIELDS}

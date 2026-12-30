@@ -1,6 +1,6 @@
 # Mapa de dependencias de WNT
 
-El complemento tiene **51 módulos, 161 dependencias directas y ningún ciclo**. El proveedor registra 26 algoritmos. Las dos versiones comparten el mismo grafo interno. La comparación incluye importaciones dentro de funciones y el registro dinámico del proveedor.
+El complemento tiene **52 módulos, 163 dependencias directas y ningún ciclo**. El proveedor registra 26 algoritmos. Las dos versiones comparten el mismo grafo interno. La comparación incluye importaciones dentro de funciones y el registro dinámico del proveedor.
 
 | Plataforma | Base publicada antes de estos cambios | Versión de WNT |
 |---|---|---|
@@ -64,7 +64,8 @@ Los controles de incendio de Pipe Sizer consultan la duración del INP mediante 
 - **Construir red a partir de líneas** usa `utils_core` para reunir extremos por tolerancia y calcular longitudes. `utils_graph` calcula grados y clasifica la topología. `utils_tin` interpola cotas LandXML. `category_sinks` crea las capas tipadas y aplica estilos.
 - **Asignar demanda** busca nudos cercanos con `QgsSpatialIndex`. Comparte `demand_outputs` con **Recomponer demanda** para definir campos y actualizar nudos.
 - **Importar y exportar INP** usa `utils_epanet_model` para esquemas y secciones. El exportador usa además `utils_epanet_options` y `model_validation`. `utils_epanet_api` carga la biblioteca externa para configurar el toolkit y obtener resultados de simulación.
-- **Exportar XML y LandXML** recibe las seis categorías EPANET. Usa `wnt_network_from_xml`, `utils_epanet_model` y `export_files`. Ya no acepta una pareja genérica de líneas y nudos. **Importar XML y LandXML** sigue admitiendo redes genéricas y usa `utils_core`, `utils_landxml` y `safe_xml`.
+- **Exportar XML** usa las seis categorías EPANET. El exportador LandXML construye una red water a partir del modelo de `utils_core`. El importador LandXML es un proceso independiente y usa `utils_landxml` para leer estructuras y conducciones. El importador WNT XML genera las seis categorías EPANET.
+- **Muestrear MDE** usa `utils_raster` tanto al crear la red desde líneas como al actualizar elevaciones.
 - **Exportar escenarios EPANET** de demandas y propiedades de tuberías escribe cada archivo desde su proceso. Ambos heredan directamente de `QgsProcessingAlgorithm` y solo importan `messages` del complemento.
 - **Pipe Sizer y PPNO** validan los identificadores mediante `ModelReferences` en `utils_epanet_model`. Las reglas del formulario usan el mismo modelo. `export_files` valida presiones y catálogos y publica los archivos de forma segura.
 
@@ -81,7 +82,6 @@ flowchart LR
     wnt_merge_networks --> category_sinks
     wnt_network_from_xml --> category_sinks
     wnt_network_to_xml --> category_sinks
-    wnt_network_to_xml --> wnt_network_from_xml
 ```
 
 La prueba `test_internal_imports_are_acyclic` comprueba las importaciones internas y las cargas del proveedor. Una dependencia circular impide completar la ordenación topológica.
@@ -113,20 +113,20 @@ Los módulos con más consumidores directos son `processes.base` (28), `processe
 | [`processes.wnt_config_toolkit`](../wnt/processes/wnt_config_toolkit.py) | 1 | 3 | `processes.base`, `processes.messages`, `utils.utils_epanet_api` |
 | [`processes.wnt_connect_by_distance`](../wnt/processes/wnt_connect_by_distance.py) | 1 | 2 | `processes.base`, `processes.messages` |
 | [`processes.wnt_demand_to_epanet_scenario`](../wnt/processes/wnt_demand_to_epanet_scenario.py) | 1 | 1 | `processes.messages` |
-| [`processes.wnt_elevation_from_raster`](../wnt/processes/wnt_elevation_from_raster.py) | 1 | 2 | `processes.base`, `processes.messages` |
+| [`processes.wnt_elevation_from_raster`](../wnt/processes/wnt_elevation_from_raster.py) | 1 | 3 | `processes.base`, `processes.messages`, `utils.utils_raster` |
 | [`processes.wnt_elevation_from_tin`](../wnt/processes/wnt_elevation_from_tin.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.widgets`, `utils.utils_tin` |
 | [`processes.wnt_hydrant_combinations`](../wnt/processes/wnt_hydrant_combinations.py) | 1 | 2 | `processes.base`, `utils.utils_graph` |
 | [`processes.wnt_hydrant_pairs`](../wnt/processes/wnt_hydrant_pairs.py) | 1 | 2 | `processes.base`, `processes.messages` |
 | [`processes.wnt_merge_networks`](../wnt/processes/wnt_merge_networks.py) | 1 | 5 | `processes.base`, `processes.category_sinks`, `processes.messages`, `utils.utils_epanet_model`, `utils.utils_graph` |
 | [`processes.wnt_network_from_epanet`](../wnt/processes/wnt_network_from_epanet.py) | 5 | 5 | `processes.base`, `processes.messages`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_parser` |
-| [`processes.wnt_network_from_landxml`](../wnt/processes/wnt_network_from_landxml.py) | 1 | 3 | `processes.base`, `processes.messages`, `processes.wnt_network_from_xml` |
-| [`processes.wnt_network_from_lines`](../wnt/processes/wnt_network_from_lines.py) | 1 | 9 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.widgets`, `processes.wnt_network_from_epanet`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_graph`, `utils.utils_tin` |
-| [`processes.wnt_network_from_xml`](../wnt/processes/wnt_network_from_xml.py) | 3 | 9 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.widgets`, `processes.wnt_network_from_epanet`, `utils.safe_xml`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_landxml` |
+| [`processes.wnt_network_from_landxml`](../wnt/processes/wnt_network_from_landxml.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.wnt_network_from_xml`, `utils.utils_landxml` |
+| [`processes.wnt_network_from_lines`](../wnt/processes/wnt_network_from_lines.py) | 1 | 10 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.widgets`, `processes.wnt_network_from_epanet`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_graph`, `utils.utils_raster`, `utils.utils_tin` |
+| [`processes.wnt_network_from_xml`](../wnt/processes/wnt_network_from_xml.py) | 2 | 8 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.widgets`, `processes.wnt_network_from_epanet`, `utils.safe_xml`, `utils.utils_core`, `utils.utils_epanet_model` |
 | [`processes.wnt_network_to_epanet`](../wnt/processes/wnt_network_to_epanet.py) | 2 | 9 | `processes.base`, `processes.legacy_layers`, `processes.messages`, `utils.model_validation`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_epanet_options`, `utils.utils_graph`, `utils.utils_parser` |
 | [`processes.wnt_network_to_graph`](../wnt/processes/wnt_network_to_graph.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.typed_graph`, `utils.utils_graph` |
 | [`processes.wnt_network_to_pipesizing`](../wnt/processes/wnt_network_to_pipesizing.py) | 1 | 4 | `processes.base`, `processes.messages`, `utils.export_files`, `utils.utils_epanet_model` |
 | [`processes.wnt_network_to_ppno`](../wnt/processes/wnt_network_to_ppno.py) | 1 | 4 | `processes.base`, `processes.messages`, `utils.export_files`, `utils.utils_epanet_model` |
-| [`processes.wnt_network_to_xml`](../wnt/processes/wnt_network_to_xml.py) | 1 | 8 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.wnt_network_from_xml`, `processes.wnt_network_to_epanet`, `utils.export_files`, `utils.utils_core`, `utils.utils_epanet_model` |
+| [`processes.wnt_network_to_xml`](../wnt/processes/wnt_network_to_xml.py) | 1 | 7 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.wnt_network_to_epanet`, `utils.export_files`, `utils.utils_core`, `utils.utils_epanet_model` |
 | [`processes.wnt_node_degrees`](../wnt/processes/wnt_node_degrees.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.typed_graph`, `utils.utils_graph` |
 | [`processes.wnt_parallel_links`](../wnt/processes/wnt_parallel_links.py) | 1 | 2 | `processes.base`, `processes.typed_graph` |
 | [`processes.wnt_pipe_properties_to_epanet_scenario`](../wnt/processes/wnt_pipe_properties_to_epanet_scenario.py) | 1 | 1 | `processes.messages` |
@@ -145,9 +145,9 @@ Los módulos con más consumidores directos son `processes.base` (28), `processe
 | [`processes.legacy_layers`](../wnt/processes/legacy_layers.py) | 1 | 5 | `processes.base`, `processes.category_sinks`, `processes.wnt_network_from_epanet`, `utils.utils_core`, `utils.utils_epanet_model` |
 | [`processes.messages`](../wnt/processes/messages.py) | 25 | 0 | — |
 | [`processes.typed_graph`](../wnt/processes/typed_graph.py) | 5 | 4 | `processes.base`, `utils.utils_epanet_model`, `utils.utils_graph`, `utils.utils_network_geometry` |
-| [`processes.widgets`](../wnt/processes/widgets.py) | 4 | 3 | `utils.parameter_rules`, `utils.safe_xml`, `utils.utils_tin` |
+| [`processes.widgets`](../wnt/processes/widgets.py) | 4 | 4 | `utils.parameter_rules`, `utils.safe_xml`, `utils.utils_landxml`, `utils.utils_tin` |
 
-### Utilidades (13)
+### Utilidades (14)
 
 | Módulo | Entradas | Salidas | Dependencias directas |
 |---|---:|---:|---|
@@ -160,7 +160,8 @@ Los módulos con más consumidores directos son `processes.base` (28), `processe
 | [`utils.utils_epanet_model`](../wnt/utils/utils_epanet_model.py) | 14 | 2 | `utils.utils_epanet_options`, `utils.utils_parser` |
 | [`utils.utils_epanet_options`](../wnt/utils/utils_epanet_options.py) | 3 | 0 | — |
 | [`utils.utils_graph`](../wnt/utils/utils_graph.py) | 9 | 0 | — |
-| [`utils.utils_landxml`](../wnt/utils/utils_landxml.py) | 1 | 1 | `utils.safe_xml` |
+| [`utils.utils_landxml`](../wnt/utils/utils_landxml.py) | 2 | 1 | `utils.safe_xml` |
 | [`utils.utils_network_geometry`](../wnt/utils/utils_network_geometry.py) | 1 | 0 | — |
 | [`utils.utils_parser`](../wnt/utils/utils_parser.py) | 6 | 0 | — |
+| [`utils.utils_raster`](../wnt/utils/utils_raster.py) | 2 | 0 | — |
 | [`utils.utils_tin`](../wnt/utils/utils_tin.py) | 3 | 1 | `utils.safe_xml` |

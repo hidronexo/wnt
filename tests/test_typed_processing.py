@@ -173,7 +173,7 @@ def test_xml_export_uses_only_epanet_categories_and_writes_landxml(tmp_path):
     namespace = {'lx': 'http://www.landxml.org/schema/LandXML-1.2'}
     assert root.find(".//lx:PipeNetwork[@name='test_network']", namespace) is not None
     exported_pipe = root.find(".//lx:Pipe[@name='P1']", namespace)
-    assert exported_pipe.get('material') == 'PVC'
+    assert exported_pipe.find('lx:CircPipe', namespace).get('material') == 'PVC'
     assert exported_pipe.find('lx:CircPipe', namespace).get('diameter') == '300.0'
     assert root.find(".//lx:Struct[@name='J1']/lx:Invert", namespace).get('elev') == '1.1'
 
