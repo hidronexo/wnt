@@ -2416,6 +2416,17 @@ def test_epanet_toolkit_rejects_missing_library_path(tmp_path):
         EpanetToolkit.from_library_path(missing)
 
 
+
+def test_epanet_toolkit_rejects_library_without_required_symbols(monkeypatch, tmp_path):
+    import wnt.utils.utils_epanet_api as api
+
+    library = tmp_path / "incomplete.dll"
+    library.write_bytes(b"not a real DLL")
+    monkeypatch.setattr(api, "_load_library", lambda _path: object())
+    with pytest.raises(EpanetConfigurationError, match="missing required functions: ENopen"):
+        EpanetToolkit.from_library_path(library)
+
+
 def test_epanet_constants_are_resolved_by_toolkit_version():
     assert constants_for_version(20012).max_label_len == 15
     assert constants_for_version(20200).max_label_len == 31
@@ -2584,6 +2595,38 @@ def test_config_toolkit_writes_ini(monkeypatch, tmp_path):
     assert "Platform: Windows AMD64" in feedback.info
     assert "EPANET toolkit version: 2.2.0" in feedback.info
 
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        EpanetConfigurationError("EPANET toolkit library not found"),
+        EpanetConfigurationError("EPANET toolkit library is missing required functions: ENopen"),
+        EpanetError(77),
+    ],
+)
+def test_config_toolkit_failure_preserves_existing_configuration(monkeypatch, tmp_path, failure):
+    algorithm = ConfigToolkitAlgorithm()
+    ini = tmp_path / "toolkit.ini"
+    ini.write_text("[EPANET]\nlib = previous.dll\n", encoding="utf-8")
+    original = ini.read_bytes()
+    monkeypatch.setattr("wnt.processes.wnt_config_toolkit.toolkit_config_path", lambda: ini)
+
+    def fail_to_load(_path):
+        raise failure
+
+    monkeypatch.setattr(
+        "wnt.processes.wnt_config_toolkit.EpanetToolkit.from_library_path",
+        fail_to_load,
+    )
+    bind_common_parameters(monkeypatch, algorithm, files={algorithm.INPUT: tmp_path / "invalid.dll"})
+    feedback = FakeFeedback()
+
+    with pytest.raises(QgsProcessingException, match=str(failure)):
+        algorithm.processAlgorithm({}, None, feedback)
+
+    assert ini.read_bytes() == original
+    assert feedback.errors == []
 
 def test_validate_reports_all_problem_types(monkeypatch):
     algorithm = ValidateAlgorithm()

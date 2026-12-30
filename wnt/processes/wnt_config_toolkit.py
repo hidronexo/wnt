@@ -1,11 +1,12 @@
 """Configure the EPANET toolkit library path."""
 
 from qgis.core import (
+                       QgsProcessingException,
                        QgsProcessingOutputString,
                        QgsProcessingParameterFile
                        )
 from .base import WntCoreAlgorithm
-from .messages import error, finish, info, start
+from .messages import finish, info, start
 from ..utils.utils_epanet_api import (
     EpanetConfigurationError,
     EpanetError,
@@ -97,9 +98,9 @@ class ConfigToolkitAlgorithm(WntCoreAlgorithm):
             toolkit.check_available()
             toolkit_info = toolkit.info()
         except EpanetConfigurationError as exc:
-            error(feedback, str(exc))
+            raise QgsProcessingException(str(exc)) from exc
         except EpanetError as exc:
-            error(feedback, exc.message)
+            raise QgsProcessingException(exc.message) from exc
 
         # OUTPUT
         init_file = write_toolkit_library_path(lib_file, toolkit_config_path())
