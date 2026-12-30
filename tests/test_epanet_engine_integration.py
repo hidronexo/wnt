@@ -40,3 +40,33 @@ def test_analysis_families_are_accepted_by_epanet(tmp_path, quality):
     if quality:
         result = toolkit.read_quality_results(path)
         assert result.node_rows
+
+
+@pytest.mark.skipif(not os.environ.get("WNT_EPANET_LIBRARY"), reason="Set WNT_EPANET_LIBRARY for native toolkit acceptance")
+def test_config_toolkit_accepts_native_library(monkeypatch, tmp_path):
+    from wnt.processes.wnt_config_toolkit import ConfigToolkitAlgorithm
+
+    library = os.environ["WNT_EPANET_LIBRARY"]
+    ini = tmp_path / "toolkit.ini"
+    algorithm = ConfigToolkitAlgorithm()
+    monkeypatch.setattr("wnt.processes.wnt_config_toolkit.toolkit_config_path", lambda: ini)
+    monkeypatch.setattr(algorithm, "parameterAsFile", lambda *_: library)
+
+    class Feedback:
+        def __init__(self):
+            self.errors = []
+
+        def pushInfo(self, _message):
+            pass
+
+        def reportError(self, message, fatalError=False):
+            self.errors.append((message, fatalError))
+
+        def isCanceled(self):
+            return False
+
+    feedback = Feedback()
+    assert algorithm.processAlgorithm({}, None, feedback) == {algorithm.OUTPUT: str(ini)}
+    assert ini.is_file()
+    assert library in ini.read_text(encoding="utf-8")
+    assert feedback.errors == []
