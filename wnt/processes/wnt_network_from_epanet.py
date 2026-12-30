@@ -16,6 +16,7 @@ from qgis.core import (Qgis,
                        QgsProject)
 
 from .base import WntProcessingAlgorithm, set_output_layer_name
+from .category_styles import style_category_output
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
 from ..utils import utils_core as tools
@@ -310,4 +311,9 @@ class NetworkFromEpanetAlgorithm(WntProcessingAlgorithm):
         for section, count in counts.items():
             info(feedback, f"{section.title()} imported", count)
         finish(feedback)
-        return {} if feedback.isCanceled() else result
+        if feedback.isCanceled():
+            return {}
+        sinks.clear()
+        for section, output in self.OUTPUTS.items():
+            style_category_output(context, result[output], section)
+        return result
