@@ -85,9 +85,14 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_NODES,
                 self.tr('Junctions layer'),
-                [QgsProcessing.TypeVectorPoint]
+                [QgsProcessing.TypeVectorPoint], optional=True
                 )
             )
+        legacy = QgsProcessingParameterFeatureSource(
+            'INPUT_NODES', self.parameterDefinition(self.INPUT_NODES).description(),
+            [QgsProcessing.TypeVectorPoint], optional=True)
+        legacy.setFlags(legacy.flags() | QgsProcessingParameterDefinition.FlagHidden)
+        self.addParameter(legacy)
         self.addParameter(
             QgsProcessingParameterField(
                 self.FIELD_DEMAND,
@@ -115,17 +120,32 @@ class DemandToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
                 )
             )
 
+    def _normalize_source(self, parameters):
+        if parameters.get('INPUT_NODES') is not None:
+            if parameters.get(self.INPUT_NODES) is not None and parameters[self.INPUT_NODES] != parameters['INPUT_NODES']:
+                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_NODES)
+            parameters = {**parameters, self.INPUT_NODES: parameters['INPUT_NODES']}
+        return parameters
+
+    def checkParameterValues(self, parameters, context):
+        try:
+            parameters = self._normalize_source(parameters)
+        except QgsProcessingException as exc:
+            return False, str(exc)
+        if parameters.get(self.INPUT_NODES) in (None, ''):
+            return False, self.invalidSourceError(parameters, self.INPUT_NODES)
+        return super().checkParameterValues(parameters, context)
+
     def processAlgorithm(self, parameters, context, feedback):
         """
         RUN PROCESS
         """
 
         # INPUT
-        if parameters.get('INPUT_NODES') is not None:
-            if parameters.get(self.INPUT_NODES) is not None and parameters[self.INPUT_NODES] != parameters['INPUT_NODES']:
-                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_NODES)
-            parameters = {**parameters, self.INPUT_NODES: parameters['INPUT_NODES']}
+        parameters = self._normalize_source(parameters)
         nodes = self.parameterAsSource(parameters, self.INPUT_NODES, context)
+        if nodes is None:
+            raise QgsProcessingException(self.invalidSourceError(parameters, self.INPUT_NODES))
         defields = self.parameterAsFields(parameters, self.FIELD_DEMAND, context)
 
         # IF NO FIELD WAS SELECTED RETURN {}

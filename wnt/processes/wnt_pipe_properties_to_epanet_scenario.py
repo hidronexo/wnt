@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 from qgis.core import (QgsProcessing,
                        QgsProcessingAlgorithm,
                        QgsProcessingException,
+                       QgsProcessingParameterDefinition,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterField,
                        QgsProcessingParameterFileDestination)
@@ -85,9 +86,14 @@ class PipePropertiesToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterFeatureSource(
                 self.INPUT_LINES,
                 self.tr('Pipes layer'),
-                [QgsProcessing.TypeVectorLine]
+                [QgsProcessing.TypeVectorLine], optional=True
                 )
             )
+        legacy = QgsProcessingParameterFeatureSource(
+            'INPUT_LINES', self.parameterDefinition(self.INPUT_LINES).description(),
+            [QgsProcessing.TypeVectorLine], optional=True)
+        legacy.setFlags(legacy.flags() | QgsProcessingParameterDefinition.FlagHidden)
+        self.addParameter(legacy)
         self.addParameter(
             QgsProcessingParameterField(
                 self.FIELD_DIAMETER,
@@ -114,17 +120,32 @@ class PipePropertiesToEpanetScenarioAlgorithm(QgsProcessingAlgorithm):
                 )
             )
 
+    def _normalize_source(self, parameters):
+        if parameters.get('INPUT_LINES') is not None:
+            if parameters.get(self.INPUT_LINES) is not None and parameters[self.INPUT_LINES] != parameters['INPUT_LINES']:
+                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_LINES)
+            parameters = {**parameters, self.INPUT_LINES: parameters['INPUT_LINES']}
+        return parameters
+
+    def checkParameterValues(self, parameters, context):
+        try:
+            parameters = self._normalize_source(parameters)
+        except QgsProcessingException as exc:
+            return False, str(exc)
+        if parameters.get(self.INPUT_LINES) in (None, ''):
+            return False, self.invalidSourceError(parameters, self.INPUT_LINES)
+        return super().checkParameterValues(parameters, context)
+
     def processAlgorithm(self, parameters, context, feedback):
         """
         RUN PROCESS
         """
 
         # INPUT
-        if parameters.get('INPUT_LINES') is not None:
-            if parameters.get(self.INPUT_LINES) is not None and parameters[self.INPUT_LINES] != parameters['INPUT_LINES']:
-                raise QgsProcessingException('Conflicting current and legacy layer parameters: ' + self.INPUT_LINES)
-            parameters = {**parameters, self.INPUT_LINES: parameters['INPUT_LINES']}
+        parameters = self._normalize_source(parameters)
         links = self.parameterAsSource(parameters, self.INPUT_LINES, context)
+        if links is None:
+            raise QgsProcessingException(self.invalidSourceError(parameters, self.INPUT_LINES))
         dfield = self.parameterAsString(parameters, self.FIELD_DIAMETER, context)
         rfield = self.parameterAsString(parameters, self.FIELD_ROUGHNESS, context)
 
