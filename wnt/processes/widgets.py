@@ -207,15 +207,18 @@ class LandXmlSurfaceWidgetWrapper(WidgetWrapper):
             self.widget.setEditText(value)
 
 
-def _network_names(path):
+def _network_names(path, *, sewer=False):
     """Read network choices only when a file has been selected."""
     from ..utils.safe_xml import parse
 
     root = parse(path).getroot()
+    if sewer:
+        from ..utils.utils_landxml import sewer_network_names
+
+        return sewer_network_names(root)
     if root.tag == 'wntNetworkStore':
         return [network.get('id') for network in root.findall('network')]
-    return [item.get('name') for item in root.iter()
-            if item.tag.rsplit('}', 1)[-1] == 'PipeNetwork']
+    return []
 
 
 class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
@@ -225,10 +228,11 @@ class XmlChoiceWidgetWrapper(LandXmlSurfaceWidgetWrapper):
         current = self.value()
         names = []
         reason = ''
+        sewer = self.parameterDefinition().metadata().get("sewer_networks", False)
         try:
             path = self._selected_file()
             if path and Path(path).is_file():
-                names = _network_names(path)
+                names = _network_names(path, sewer=sewer)
         except (OSError, ValueError, SyntaxError) as exc:
             reason = str(exc)
         self.widget.blockSignals(True)

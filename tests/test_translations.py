@@ -162,8 +162,8 @@ def test_processing_toolbox_entries_use_spanish_catalog():
             'Importar modelo EPANET desde INP',
         ),
         'processes/wnt_network_from_landxml.py': (
-            'Network from LandXML file',
-            'Importar red desde LandXML',
+            'Import sewer and drainage network from LandXML',
+            'Importar red de saneamiento y drenaje desde LandXML',
         ),
         'processes/wnt_network_from_lines.py': (
             'Network from lines',
@@ -251,12 +251,12 @@ def test_processing_toolbox_entries_use_spanish_catalog():
         and node.func.attr == 'tr'
         and node.args
         and isinstance(node.args[0], ast.Constant)
-        and 'Imports network node and link layers from XML' in node.args[0].value
+        and 'Imports the six EPANET categories from WNT Network XML' in node.args[0].value
     )
     translated_help = translator.translate('WaterNetworkTools', help_source)
 
-    assert translated_help.startswith('<p>Importa capas de nudos y enlaces')
-    assert 'Imports network node and link layers from XML' not in translated_help
+    assert translated_help.startswith('<p>Importa las seis categorías EPANET')
+    assert 'Imports the six EPANET categories from WNT Network XML' not in translated_help
 
 
 def test_processing_toolbox_entries_use_spanish_qm(monkeypatch):
@@ -281,8 +281,8 @@ def test_processing_toolbox_entries_use_spanish_qm(monkeypatch):
             'Importar modelo EPANET desde INP',
         ),
         'processes/wnt_network_from_landxml.py': (
-            'Network from LandXML file',
-            'Importar red desde LandXML',
+            'Import sewer and drainage network from LandXML',
+            'Importar red de saneamiento y drenaje desde LandXML',
         ),
         'processes/wnt_network_from_lines.py': (
             'Network from lines',

@@ -323,7 +323,7 @@ def test_corrected_help_strings_are_exposed():
     assert algorithms["network_to_epanet"].displayName() == "Export EPANET model to INP file"
     assert algorithms["network_to_xml"].displayName() == "Network to XML"
     assert algorithms["network_from_xml"].displayName() == "Network from XML"
-    assert algorithms["network_from_landxml"].displayName() == "Network from LandXML file"
+    assert algorithms["network_from_landxml"].displayName() == "Import sewer and drainage network from LandXML"
     assert algorithms["network_from_epanet"].displayName() == "Import EPANET model from INP"
     assert algorithms["network_to_graph"].displayName() == "Network to graph file"
 

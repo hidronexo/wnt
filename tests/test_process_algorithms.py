@@ -767,23 +767,23 @@ def test_network_from_xml_loads_selected_xml_version(monkeypatch, tmp_path):
     node.get_properties("swmm")["invert_elevation"] = 0.5
     network.add_node(node)
     outfall = WntNode("N2")
-    outfall.set_type("OUTFALL")
+    outfall.set_type("RESERVOIR")
     outfall.set_geometry((1, 0))
     network.add_node(outfall)
     link = WntLink("C1", "N1", "N2")
-    link.set_type("CONDUIT")
+    link.set_type("PIPE")
     link.set_length(1.0)
     link.set_geometry([(0, 0), (1, 0)])
     link.get_properties("landxml")["geom_shape"] = "circular"
     network.add_link(link)
-    network.to_xml(xml_file, "v1", network_id="storm", model_type="swmm", crs="EPSG:25830")
+    network.to_xml(xml_file, "v1", network_id="storm", model_type="epanet", crs="EPSG:25830")
 
     later = WntNetwork()
     later_node = WntNode("N3")
     later_node.set_type("JUNCTION")
     later_node.set_geometry((3, 0))
     later.add_node(later_node)
-    later.to_xml(xml_file, "v2", network_id="storm", model_type="swmm", crs="EPSG:25830")
+    later.to_xml(xml_file, "v2", network_id="storm", model_type="epanet", crs="EPSG:25830")
 
     algorithm = NetworkFromXmlAlgorithm()
     sinks = bind_common_parameters(
@@ -796,33 +796,14 @@ def test_network_from_xml_loads_selected_xml_version(monkeypatch, tmp_path):
 
     result = algorithm.processAlgorithm({algorithm.VERSION_ID: "v1"}, context, FakeFeedback())
 
-    assert result == {
-        algorithm.OUTPUT_NODES: f"{algorithm.OUTPUT_NODES}_id",
-        algorithm.OUTPUT_LINES: f"{algorithm.OUTPUT_LINES}_id",
-    }
-    node_fields = sinks[algorithm.OUTPUT_NODES].fields.names()
-    node_attrs = sinks[algorithm.OUTPUT_NODES].features[0].attributes()
-    link_fields = sinks[algorithm.OUTPUT_LINES].fields.names()
-    link_attrs = sinks[algorithm.OUTPUT_LINES].features[0].attributes()
-    assert node_attrs[:3] == ["N1", "JUNCTION", 2.0]
-    assert json.loads(node_attrs[node_fields.index("swmm")]) == {"invert_elevation": 0.5}
-    assert link_attrs[:5] == ["C1", "N1", "N2", "CONDUIT", 1.0]
-    assert json.loads(link_attrs[link_fields.index("landxml")]) == {"geom_shape": "circular"}
-    assert context.layer_details[f"{algorithm.OUTPUT_NODES}_id"].name == "storm_nodes"
+    assert set(result) == {"OUTPUT_JUNCTIONS", "OUTPUT_RESERVOIRS", "OUTPUT_TANKS",
+                           "OUTPUT_PIPES", "OUTPUT_PUMPS", "OUTPUT_VALVES"}
+    junctions = sinks["OUTPUT_JUNCTIONS"].features
+    assert len(junctions) == 1
+    assert junctions[0]["id"] == "N1"
+    pipe = sinks["OUTPUT_PIPES"].features[0]
+    assert (pipe["id"], pipe["start"], pipe["end"]) == ("C1", "N1", "N2")
 
-    sinks = bind_common_parameters(monkeypatch, algorithm, files={algorithm.INPUT: xml_file})
-    result = algorithm.processAlgorithm({}, None, FakeFeedback())
-    assert result == {
-        algorithm.OUTPUT_NODES: f"{algorithm.OUTPUT_NODES}_id",
-        algorithm.OUTPUT_LINES: f"{algorithm.OUTPUT_LINES}_id",
-    }
-    assert sinks[algorithm.OUTPUT_NODES].features[0].attributes()[0] == "N3"
-
-def epanet_template_text():
-    return (
-        "[TITLE]\n[JUNCTIONS]\n[RESERVOIRS]\n[TANKS]\n[PIPES]\n[PUMPS]\n"
-        "[VALVES]\n[COORDINATES]\n[VERTICES]\n[BACKDROP]\nDIMENSIONS 0 0 0 0\n[END]\n"
-    )
 
 
 def test_epanet_minimal_templates_match_selected_versions():
@@ -944,7 +925,7 @@ def test_epanet_export_accepts_six_layers_and_scratch_options(monkeypatch, tmp_p
     assert "DEMAND MULTIPLIER    1.25" in text
 
 
-def test_network_from_xml_reports_missing_landxml_pipe_networks(monkeypatch, tmp_path):
+def test_network_from_xml_rejects_landxml(monkeypatch, tmp_path):
     algorithm = NetworkFromXmlAlgorithm()
     xml = tmp_path / "empty_landxml.xml"
     xml.write_text(
@@ -956,7 +937,7 @@ def test_network_from_xml_reports_missing_landxml_pipe_networks(monkeypatch, tmp
     feedback = FakeFeedback()
     with pytest.raises(QgsProcessingException):
         algorithm.processAlgorithm({}, None, feedback)
-    assert feedback.errors == ["ERROR: No LandXML PipeNetwork definitions found"]
+    assert feedback.errors == ["ERROR: Select a WNT Network XML file with EPANET models."]
 
 
 def test_network_from_landxml_rejects_other_xml_and_passes_selected_names(monkeypatch, tmp_path):
@@ -990,115 +971,6 @@ def test_network_from_landxml_rejects_other_xml_and_passes_selected_names(monkey
 
     assert algorithm.processAlgorithm({}, None, feedback) == {"ok": True}
     assert calls == [(str(xml), ["Water", "Storm"])]
-
-def test_network_from_xml_imports_landxml_features(monkeypatch, tmp_path):
-    algorithm = NetworkFromXmlAlgorithm()
-    extra_layers = {}
-    monkeypatch.setattr(
-        "wnt.processes.wnt_network_from_xml.add_memory_layer",
-        lambda name, geometry, fields, crs, features, context=None, group=None: extra_layers.setdefault(
-            name, [geometry, fields, features]
-        ),
-    )
-    xml = tmp_path / "network.xml"
-    xml.write_text(
-        """
-        <LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2">
-          <CoordinateSystem epsgCode="25830" />
-          <PipeNetwork name="Storm" pipeNetType="storm">
-            <Struct name=" S 1 (Storm) " desc="Inlet" elevSump="1" elevRim="3">
-              <Center>10 20</Center>
-              <Invert refPipe="P 1 (Storm)" elev="1.5" />
-            </Struct>
-            <Struct name="S2" desc="Outlet" elevSump="2" elevRim="5">
-              <Center>11 21</Center>
-              <Invert refPipe="P 1 (Storm)" elev="2.5" />
-            </Struct>
-            <Pipe name=" P 1 (Storm) " refStart=" S 1 (Storm) " refEnd=" S2 " length="12" slope="0.01">
-              <CircPipe diameter="300" />
-            </Pipe>
-          </PipeNetwork>
-          <PipeNetwork name="Agua potable">
-            <Struct name="N1" elevSump="10">
-              <Center>0 0</Center>
-            </Struct>
-            <Struct name="N2" elevSump="12">
-              <Center>1 0</Center>
-            </Struct>
-            <Pipe name="WP1" refStart="N1" refEnd="N2" length="20" material="PVC">
-              <CircPipe diameter="0.25" />
-            </Pipe>
-          </PipeNetwork>
-        </LandXML>
-        """,
-        encoding="utf-8",
-    )
-    sinks = bind_common_parameters(monkeypatch, algorithm, files={algorithm.INPUT: xml})
-
-    context = FakeProcessingContext()
-    result = algorithm.processAlgorithm({}, context, FakeFeedback())
-
-    assert result == {
-        algorithm.OUTPUT_NODES: f"{algorithm.OUTPUT_NODES}_id",
-        algorithm.OUTPUT_LINES: f"{algorithm.OUTPUT_LINES}_id",
-    }
-    assert context.layer_details[f"{algorithm.OUTPUT_NODES}_id"].name == "Storm_nodes"
-    assert context.layer_details[f"{algorithm.OUTPUT_LINES}_id"].name == "Storm_links"
-    assert sorted(extra_layers) == ["Agua_potable_links", "Agua_potable_nodes"]
-    assert len(sinks[algorithm.OUTPUT_NODES].features) == 2
-    node_attrs = {
-        feature.attributes()[2]: feature.attributes()
-        for feature in sinks[algorithm.OUTPUT_NODES].features
-    }
-    link_attrs = {
-        feature.attributes()[2]: feature.attributes()
-        for feature in sinks[algorithm.OUTPUT_LINES].features
-    }
-    assert node_attrs["S_1"][:7] == [
-        "Storm",
-        "storm",
-        "S_1",
-        "manhole",
-        1.0,
-        3.0,
-        2.0,
-    ]
-    assert link_attrs["P_1"] == [
-        "Storm",
-        "storm",
-        "P_1",
-        "conduit",
-        "S_1",
-        "S2",
-        12.0,
-        "circular",
-        0.3,
-        0.0,
-        0.013,
-        1.5,
-        2.5,
-        -8.3333,
-        0.5,
-        0.5,
-    ]
-    water_link_attrs = extra_layers["Agua_potable_links"][2][0].attributes()
-    assert water_link_attrs[:12] == [
-        "Agua potable",
-        "water",
-        "WP1",
-        "pipe",
-        "N1",
-        "N2",
-        20.0,
-        250.0,
-        140.0,
-        0.0,
-        "open",
-        "pvc",
-    ]
-    assert sinks[algorithm.OUTPUT_NODES].features[0].geometry().asWkt().startswith("Point")
-    assert sinks[algorithm.OUTPUT_LINES].features[0].geometry().asWkt().startswith("LineString")
-    assert algorithm.processAlgorithm({}, None, FakeFeedback(canceled=True)) == {}
 
 
 def patch_lightweight_qgis_feature_classes(monkeypatch, module_name):

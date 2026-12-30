@@ -56,9 +56,9 @@ Available processes:
 - `Configure EPANET lib` - Sets the EPANET toolkit library path used by EPANET result imports.
   Configure only a trusted EPANET 2 toolkit library installed on your system.
 - `Import EPANET model from INP` - Imports EPANET `.inp` files as six typed layers grouped under the model name. Every layer records the source INP and EPANET version; no generic JSON property field is used.
-- `Network from LandXML file` - Imports one or more LandXML 1.2 pressure, sanitary or storm pipe networks as WNT node and link layers, preserving the declared coordinate reference system when available.
+- **Import sewer and drainage network from LandXML** imports structures and conduits for networks declared sanitary, storm or other.
 - `Results from EPANET` - Imports hydraulic results, quality results or both from EPANET simulations.
-- `Network from XML` - Imports WNT Network XML files, including selected network versions, or imports LandXML 1.2 pipe networks as WNT node and link layers.
+- **Network from XML** imports the six EPANET categories from WNT Network XML.
 
 ### Modify
 
@@ -132,9 +132,7 @@ allowed flow direction. CVPIPE is internal/legacy vocabulary, not a seventh laye
   Only junctions with matching attributes may merge by proximity.
 - Multi-layer update operations remain in QGIS edit buffers for review/save.
   No sequential commit across unrelated providers is presented as atomic.
-- WNT XML export uses six EPANET categories. XML import still accepts generic
-  node/link networks; a LandXML water network
-  does not imply complete EPANET hydraulic properties.
+- WNT XML import and export use the six EPANET categories. Saved XML import models that use generic node and link destinations must be reconnected to category outputs. Move LandXML imports to the dedicated sewer and drainage tool.
 - Pipe Sizer writes .pro/.psr (three catalog columns); PPNO writes .ext/.cat
   (four columns including price). Both validate actual INP category membership
   and preserve zero pressure. Extended-period Pipe Sizer exports omit fire
@@ -225,9 +223,9 @@ Procesos disponibles:
 - `Configurar biblioteca EPANET` - Define la ruta de la biblioteca del toolkit de EPANET usada para importar resultados EPANET.
   Configura únicamente una biblioteca de confianza del toolkit EPANET 2 instalada en el sistema.
 - `Modelo EPANET desde archivo INP` - Importa archivos EPANET `.inp` como seis capas tipadas agrupadas bajo el nombre del modelo. Cada capa registra el INP de origen y la versión de EPANET; no se utiliza un campo JSON genérico.
-- `Importar red desde LandXML` - Importa una o varias redes de tuberías a presión, saneamiento o pluviales en formato LandXML 1.2 como capas WNT de nudos y elementos lineales, conservando el sistema de referencia de coordenadas declarado cuando está disponible.
+- **Importar red de saneamiento y drenaje desde LandXML** admite los tipos sanitary, storm y other y genera capas de estructuras y conducciones para una futura conexión con SWMM.
 - `Resultados de EPANET` - Importa resultados hidráulicos, resultados de calidad o ambos desde simulaciones EPANET.
-- `Red desde XML` - Importa archivos WNT Network XML, incluidas versiones de red seleccionadas, o importa redes de tuberías LandXML 1.2 como capas WNT de nudos y elementos lineales.
+- **Importar red desde XML** importa las seis categorías EPANET de WNT Network XML.
 
 ### Modificar
 
@@ -269,3 +267,16 @@ HIDRONEXO (opensource@hidronexo.com)
 **Detectar enlaces en paralelo** agrupa tuberías, bombas y válvulas por los mismos dos nudos, con independencia del sentido. `parallel_count` incluye el propio enlace y `parallel_id` identifica al grupo. Los elementos aislados, los bucles y los enlaces sin extremos reciben 1 y un identificador nulo. **Crear red a partir de líneas** puede añadir estos campos a sus salidas habituales.
 
 **Validar** informa de los enlaces paralelos por topología. Para activar las comprobaciones espaciales indica **Tolerancia geométrica (unidades del SRC)** y elige capas de salida nuevas. Las capas seleccionadas deben compartir un SRC proyectado. Se comprueban nudos coincidentes, tuberías que comparten un segmento o son coincidentes en toda su longitud dentro de la tolerancia, y líneas con autointersecciones, segmentos solapados o vértices consecutivos separados por una distancia igual o inferior a la tolerancia. Un cruce puntual entre tuberías no cuenta como solape.
+
+
+## Intercambio de redes XML y LandXML
+
+**Importar red desde XML** admite modelos EPANET de WNT XML y devuelve las seis capas de categorías. Si un modelo de Processing guardado usa `OUTPUT_NODES` y `OUTPUT_LINES`, vuelve a conectar sus pasos a las salidas por categoría. Para archivos LandXML de saneamiento, usa **Importar red de saneamiento y drenaje desde LandXML**.
+
+El importador LandXML conserva el SRC declarado, las estructuras, las conducciones y sus cotas de solera. Con la selección vacía carga las redes de tipo `sanitary`, `storm` y `other` y avisa cuando omite otras. Indica en el registro las referencias de tubería que no puede resolver. Representa las conducciones por su eje entre estructuras. Esta importación prepara una futura conexión con SWMM.
+
+La exportación LandXML genera redes `water` en el SRC proyectado de las capas. Para cada enlace se requieren dimensiones de sección y cotas explícitas de solera `inv_start` e `inv_end`. Las estructuras aisladas no se pueden representar con el esquema de red. Las coordenadas se escriben en orden norte, este. Por defecto, las longitudes y cotas de entrada se expresan en metros y los diámetros en milímetros. Selecciona pies y pulgadas en la opción avanzada para entradas estadounidenses. Los modelos guardados pueden seguir enviando el selector antiguo de tipo de red y la salida se mantiene en `water`.
+
+LandXML conserva la conectividad y la información de conducciones disponible. Las categorías de EPANET y los vértices intermedios se anotan mediante `Feature`. Otras aplicaciones pueden ignorar esas anotaciones. Las demandas, patrones, curvas y reglas hidráulicas no forman parte de esta exportación. Usa WNT XML para intercambiar las categorías y propiedades de red de WNT.
+
+Los dos procesos de elevación muestrean la banda 1 del MDE sin redondear. Elevación desde MDE conserva el valor de los nudos sin muestra válida. Crear red desde líneas exige muestras válidas para todos los nudos y que el MDE comparta el SRC de salida.

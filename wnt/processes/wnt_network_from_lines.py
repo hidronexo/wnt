@@ -31,6 +31,7 @@ from ..utils.utils_epanet_model import LINK_SECTIONS, NODE_SECTIONS, PHYSICAL_SE
 from .widgets import ElevationSourceWidgetWrapper, LandXmlSurfaceWidgetWrapper
 from ..utils import utils_core as tools
 from ..utils import utils_graph as graph
+from ..utils.utils_raster import sample_elevation
 from ..utils.utils_tin import TIN
 from .messages import crs as log_crs
 from .messages import error, finish, info
@@ -413,6 +414,8 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             linelayer,
         )
 
+        if dem_layer is not None and dem_layer.crs() != output_crs:
+            error(feedback, self.tr("The DEM must use the output network CRS."))
         input_crs = linelayer.sourceCrs()
         transform = None
         if input_crs != output_crs:
@@ -747,11 +750,13 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
         elevations = {}
         provider = dem_layer.dataProvider()
         for index, (x, y) in enumerate(nodes):
-            value, ok = provider.sample(QgsPointXY(x, y), 1)
-            if not ok or not NetworkFromLinesAlgorithm._valid_elevation(value):
+            if feedback.isCanceled():
+                return None
+            value = sample_elevation(provider, QgsPointXY(x, y))
+            if value is None:
                 error(feedback, "DEM raster does not provide a valid elevation for all network nodes")
                 return None
-            elevations[index] = float(value)
+            elevations[index] = value
         info(feedback, "Node elevations added from DEM", len(elevations))
         return elevations
 

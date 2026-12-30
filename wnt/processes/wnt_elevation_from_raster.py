@@ -1,6 +1,5 @@
 """Set node elevations from a raster DEM."""
 
-from math import isfinite
 
 from qgis.core import (QgsFeatureSink,
                        QgsProcessing,
@@ -12,6 +11,7 @@ from qgis.core import (QgsFeatureSink,
 from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, field_index, missing_fields,
                    set_progress, update_layer_attributes)
+from ..utils.utils_raster import sample_elevation
 from .messages import crs as log_crs
 from .messages import error, finish, info, start
 
@@ -170,27 +170,12 @@ class ElevationFromRasterAlgorithm(WntProcessingAlgorithm):
         elevation_index = field_index(nodelayer.fields(), efield)
         updates = {}
 
-        def valid_sample(value):
-            if value is None:
-                return False
-            try:
-                numeric = float(value)
-            except (TypeError, ValueError):
-                return False
-            if not isfinite(numeric):
-                return False
-            try:
-                nodata = provider.sourceNoDataValue(1)
-            except (AttributeError, TypeError):
-                nodata = None
-            return nodata is None or numeric != nodata
-
         for processed, feat in enumerate(nodelayer.getFeatures(), start=1):
             if feedback.isCanceled():
                 return {}
 
-            val, res = provider.sample(feat.geometry().asPoint(), 1)
-            if res and valid_sample(val):
+            val = sample_elevation(provider, feat.geometry().asPoint(), check_source_nodata=True)
+            if val is not None:
                 pcnt += 1
                 if output_mode == OUTPUT_MODE_UPDATE:
                     updates[feat.id()] = {elevation_index: val}
