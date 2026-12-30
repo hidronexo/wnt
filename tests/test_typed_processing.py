@@ -320,3 +320,40 @@ def test_demand_scenario_defaults_and_advanced_mapping(tmp_path):
     params['FIELD_OPTIONS'] = '{bad json'
     with pytest.raises(QgsProcessingException):
         processing.run(DemandToEpanetScenarioAlgorithm(), params)
+
+
+def test_epanet_and_xml_imports_apply_category_qml(tmp_path):
+    from wnt.processes.wnt_network_from_epanet import NetworkFromEpanetAlgorithm
+    from wnt.processes.wnt_network_from_xml import NetworkFromXmlAlgorithm
+    from wnt.processes.category_sinks import STYLE_DIRECTORY, STYLE_FILES
+    from wnt.utils.utils_epanet_model import PHYSICAL_SECTIONS
+    from wnt.utils.utils_core import WntNetwork
+
+    inp = tmp_path / 'styled.inp'
+    inp.write_text('[JUNCTIONS]\nJ 0\n[RESERVOIRS]\nR 30\n[PIPES]\nP R J 100 100 120\n'
+                   '[COORDINATES]\nJ 1 0\nR 0 0\n[END]\n', encoding='latin-1')
+    network = WntNetwork()
+    network.from_epanet(inp)
+    xml = tmp_path / 'styled.xml'
+    network.to_xml(xml, 'v1', network_id='styled', model_type='epanet', crs='EPSG:25830')
+    network.to_xml(xml, 'v1', network_id='second', model_type='epanet', crs='EPSG:25830')
+    destinations = {'OUTPUT_' + category: 'TEMPORARY_OUTPUT' for category in PHYSICAL_SECTIONS}
+
+    for algorithm, inputs in (
+        (NetworkFromEpanetAlgorithm(), {'INPUT': str(inp), 'CRS': 'EPSG:25830'}),
+        (NetworkFromXmlAlgorithm(), {'INPUT': str(xml)}),
+    ):
+        algorithm.initAlgorithm()
+        context = QgsProcessingContext()
+        output = algorithm.processAlgorithm({**inputs, **destinations}, context, QgsProcessingFeedback())
+        for category in PHYSICAL_SECTIONS:
+            imported = context.getMapLayer(output['OUTPUT_' + category])
+            geometry = 'Point' if category in ('JUNCTIONS', 'RESERVOIRS', 'TANKS') else 'LineString'
+            reference = QgsVectorLayer(geometry, category, 'memory')
+            message, loaded = reference.loadNamedStyle(str(STYLE_DIRECTORY / STYLE_FILES[category]))
+            assert loaded, message
+            assert imported.renderer().dump() == reference.renderer().dump()
+            if isinstance(algorithm, NetworkFromXmlAlgorithm):
+                extra = next(layer for layer in context.temporaryLayerStore().mapLayers().values()
+                             if layer.name() == 'second_' + category.lower())
+                assert extra.renderer().dump() == reference.renderer().dump()

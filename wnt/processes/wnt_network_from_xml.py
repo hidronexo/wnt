@@ -14,6 +14,7 @@ from qgis.core import (QgsCoordinateReferenceSystem,
                        QgsWkbTypes)
 from .widgets import XmlChoiceWidgetWrapper
 from .category_sinks import add_outputs, LINK_TYPES, NODE_TYPES
+from .category_styles import _apply_category_style, style_category_output
 from ..utils.utils_epanet_model import LAYER_SCHEMAS, NODE_SECTIONS, PHYSICAL_SECTIONS
 from .base import WntProcessingAlgorithm, parse_name_list, set_output_layer_name
 from .messages import crs as log_crs
@@ -39,7 +40,7 @@ def output_crs(network):
     return QgsCoordinateReferenceSystem()
 
 
-def add_memory_layer(name, geometry, fields, crs, features, context=None, group=None):
+def add_memory_layer(name, geometry, fields, crs, features, context=None, group=None, category=None):
     """Register an additional per-network memory layer for Processing output loading."""
     layer = QgsVectorLayer(geometry, name, "memory")
     if crs and crs.isValid():
@@ -48,6 +49,8 @@ def add_memory_layer(name, geometry, fields, crs, features, context=None, group=
     provider.addAttributes(list(fields))
     layer.updateFields()
     provider.addFeatures(features)
+    if category is not None:
+        _apply_category_style(layer, category)
     if context is not None and hasattr(context, "temporaryLayerStore"):
         context.temporaryLayerStore().addMapLayer(layer)
         details = QgsProcessingContext.LayerDetails(name, context.project(), name)
@@ -94,7 +97,7 @@ def _import_network(algorithm, network, parameters, context, feedback, first=Tru
         fields = _fields(LAYER_SCHEMAS[category])
         name = str(network.xml_network_id) + '_' + category.lower()
         if not first:
-            add_memory_layer(name, 'Point' if category in NODE_SECTIONS else 'LineString', fields, crs, features[category], context, group)
+            add_memory_layer(name, 'Point' if category in NODE_SECTIONS else 'LineString', fields, crs, features[category], context, group, category)
             continue
         key = 'OUTPUT_' + category
         destination = dict(parameters)
@@ -105,6 +108,8 @@ def _import_network(algorithm, network, parameters, context, feedback, first=Tru
         for feature in features[category]:
             if not sink.addFeature(feature):
                 raise QgsProcessingException('Could not write ' + category)
+        del sink
+        style_category_output(context, result[key], category)
     return result
 
 
