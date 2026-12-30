@@ -20,6 +20,8 @@ ALGORITHM_SPECS = (
     ('.processes.wnt_network_to_xml', 'NetworkToXmlAlgorithm'),
     ('.processes.wnt_network_to_graph', 'NetworkToGraphAlgorithm'),
     ('.processes.wnt_hydrant_pairs', 'HydrantPairsAlgorithm'),
+    ('.processes.wnt_hydrant_combinations', 'HydrantCombinationsAlgorithm'),
+    ('.processes.wnt_parallel_links', 'ParallelLinksAlgorithm'),
     ('.processes.wnt_network_from_landxml', 'NetworkFromLandXMLAlgorithm'),
     ('.processes.wnt_network_from_xml', 'NetworkFromXmlAlgorithm'),
     ('.processes.wnt_merge_networks', 'MergeNetworksAlgorithm'),

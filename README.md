@@ -252,3 +252,20 @@ El comando genera `wnt/wnt.zip` para subirlo manualmente a QGIS Plugins.
 `Red desde líneas` carga sus seis estilos QML editables desde `wnt/styles/` dentro de la carpeta del plugin instalado. Modifica esos archivos para cambiar el aspecto de las capas creadas después. El registro del proceso muestra la ruta completa de la carpeta.
 
 HIDRONEXO (opensource@hidronexo.com)
+
+
+## Hydrant combinations and network checks
+
+**Hydrant combinations** writes multipoint groups. Set the maximum size and separation. Two hydrants are neighbors when their distance is strictly below the threshold. A group can connect through intermediate hydrants. Missing types use `DEFAULT`. The legacy line output remains available to models through `wnt:hydrant_pairs`.
+
+**Detect parallel links** groups pipes, pumps and valves by the same two node IDs regardless of orientation. `parallel_count` includes the link itself and `parallel_id` is shared by the members of each group. Single links, loops and links with missing endpoints have count 1 and a null group ID. **Network from lines** can add these fields to its usual outputs.
+
+**Validate** reports topological parallel links. Set **Geometry tolerance (CRS units)** and use new output layers to enable geometry checks. All selected layers must use the same projected CRS. The checks include overlapping nodes, pipe geometries that share a segment or are wholly coincident within tolerance, and lines with self-intersections, overlapping segments or consecutive vertices separated by at most the tolerance. A point crossing between different pipe features does not count as an overlap.
+
+## Combinaciones de hidrantes y comprobaciones de red
+
+**Combinaciones de hidrantes** genera grupos multipunto. Indica el tamaño máximo y la separación. Dos hidrantes son vecinos cuando su distancia es estrictamente inferior al umbral. El grupo puede conectarse a través de hidrantes intermedios. El valor `DEFAULT` indica un tipo ausente. Los modelos guardados pueden seguir usando la salida lineal de `wnt:hydrant_pairs`.
+
+**Detectar enlaces en paralelo** agrupa tuberías, bombas y válvulas por los mismos dos nudos, con independencia del sentido. `parallel_count` incluye el propio enlace y `parallel_id` identifica al grupo. Los elementos aislados, los bucles y los enlaces sin extremos reciben 1 y un identificador nulo. **Crear red a partir de líneas** puede añadir estos campos a sus salidas habituales.
+
+**Validar** informa de los enlaces paralelos por topología. Para activar las comprobaciones espaciales indica **Tolerancia geométrica (unidades del SRC)** y elige capas de salida nuevas. Las capas seleccionadas deben compartir un SRC proyectado. Se comprueban nudos coincidentes, tuberías que comparten un segmento o son coincidentes en toda su longitud dentro de la tolerancia, y líneas con autointersecciones, segmentos solapados o vértices consecutivos separados por una distancia igual o inferior a la tolerancia. Un cruce puntual entre tuberías no cuenta como solape.

@@ -978,3 +978,13 @@ def test_stdlib_xml_fallback_parses_landxml_and_rejects_entities(monkeypatch, tm
 
     monkeypatch.setattr(builtins, "__import__", import_without_defusedxml)
     assert safe_xml.parse(valid).getroot().tag.endswith("LandXML")
+
+def test_connected_combinations_require_a_single_connected_group():
+    from wnt.utils.utils_graph import connected_combinations
+    graph = [{1}, {0, 2}, {1}, {4}, {3}]
+    groups = list(connected_combinations(graph, 4))
+    assert (0, 1, 2) in groups
+    assert (0, 1, 3, 4) not in groups
+    assert (0, 2) not in groups
+    assert len(groups) == len(set(groups))
+    assert not list(connected_combinations(graph, 5, lambda: True))

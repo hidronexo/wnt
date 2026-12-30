@@ -1,11 +1,11 @@
 # Mapa de dependencias de WNT
 
-El complemento tiene **48 módulos, 154 dependencias directas y ningún ciclo**. El proveedor registra 24 algoritmos. Las dos versiones comparten el mismo grafo interno. La comparación incluye importaciones dentro de funciones y el registro dinámico del proveedor.
+El complemento tiene **51 módulos, 161 dependencias directas y ningún ciclo**. El proveedor registra 26 algoritmos. Las dos versiones comparten el mismo grafo interno. La comparación incluye importaciones dentro de funciones y el registro dinámico del proveedor.
 
-| Plataforma | Código revisado | Versión de WNT |
+| Plataforma | Base publicada antes de estos cambios | Versión de WNT |
 |---|---|---|
-| QGIS 4 | `530a7ec` | 2.0.0 |
-| QGIS 3.44+ | `f86d3f0` | 1.6.0 |
+| QGIS 4 | `b3fbb66` | 2.0.0 |
+| QGIS 3.44+ | `0abba9e` | 1.6.0 |
 
 Una flecha va del módulo que importa al módulo que utiliza. Los diagramas muestran rutas seleccionadas. El inventario incluye todas las conexiones y permite estimar el alcance de un cambio.
 
@@ -53,6 +53,12 @@ flowchart LR
 
 Los controles de incendio de Pipe Sizer consultan la duración del INP mediante `parameter_rules`. La caché distingue ruta, fecha de modificación y tamaño. La consulta también valida los identificadores del modelo. Los dos exportadores comparten la detección de encabezados y mantienen las diferencias de catálogo. Pipe Sizer usa tres columnas y UTF-8 con BOM opcional. PPNO usa cuatro columnas y Latin-1.
 
+## Hidrantes, enlaces y validación
+
+- Combinaciones de hidrantes usa `utils_graph` para recorrer grupos conectados a partir de un índice de proximidad.
+- Detectar enlaces en paralelo usa `typed_graph`. La creación de red y la validación reutilizan el agrupamiento por extremos de `utils_graph`.
+- La validación geométrica usa `utils_network_geometry` para consultar candidatos con un índice espacial de QGIS.
+
 ## Flujos principales
 
 - **Construir red a partir de líneas** usa `utils_core` para reunir extremos por tolerancia y calcular longitudes. `utils_graph` calcula grados y clasifica la topología. `utils_tin` interpola cotas LandXML. `category_sinks` crea las capas tipadas y aplica estilos.
@@ -82,11 +88,11 @@ La prueba `test_internal_imports_are_acyclic` comprueba las importaciones intern
 
 ## Inventario por módulo
 
-Cada par dirigido se cuenta una vez, aunque aparezca en varias funciones. El recuento incluye los inicializadores de paquete, las importaciones locales y las 24 cargas dinámicas de `ALGORITHM_SPECS`. Excluye dependencias externas, pruebas y empaquetado. Los enlaces de la tabla siguen la rama del documento.
+Cada par dirigido se cuenta una vez, aunque aparezca en varias funciones. El recuento incluye los inicializadores de paquete, las importaciones locales y las 26 cargas dinámicas de `ALGORITHM_SPECS`. Excluye dependencias externas, pruebas y empaquetado. Los enlaces de la tabla siguen la rama del documento.
 
 **Entradas** cuenta los módulos que utilizan el archivo. **Salidas** cuenta los módulos internos que utiliza. Una entrada igual a cero no demuestra que un archivo se pueda eliminar. QGIS carga el inicializador del complemento desde fuera del paquete.
 
-Los módulos con más consumidores directos son `processes.base` (26), `processes.messages` (25), `utils.utils_epanet_model` (14), `utils.utils_graph` (8), `utils.utils_core` (6).
+Los módulos con más consumidores directos son `processes.base` (28), `processes.messages` (25), `utils.utils_epanet_model` (14), `utils.utils_graph` (9), `utils.utils_core` (6).
 
 ### Arranque y paquetes (5)
 
@@ -96,9 +102,9 @@ Los módulos con más consumidores directos son `processes.base` (26), `processe
 | [`processes.__init__`](../wnt/processes/__init__.py) | 0 | 0 | — |
 | [`utils.__init__`](../wnt/utils/__init__.py) | 0 | 0 | — |
 | [`wnt`](../wnt/wnt.py) | 1 | 1 | `wnt_provider` |
-| [`wnt_provider`](../wnt/wnt_provider.py) | 1 | 24 | Todos los módulos de [Algoritmos registrados](#algoritmos-registrados-24), incluido `connect_by_distance`, oculto por compatibilidad. |
+| [`wnt_provider`](../wnt/wnt_provider.py) | 1 | 26 | Todos los módulos de [Algoritmos registrados](#algoritmos-registrados-26). `connect_by_distance` e `hydrant_pairs` quedan ocultos por compatibilidad. |
 
-### Algoritmos registrados (24)
+### Algoritmos registrados (26)
 
 | Módulo | Entradas | Salidas | Dependencias directas |
 |---|---:|---:|---|
@@ -109,6 +115,7 @@ Los módulos con más consumidores directos son `processes.base` (26), `processe
 | [`processes.wnt_demand_to_epanet_scenario`](../wnt/processes/wnt_demand_to_epanet_scenario.py) | 1 | 1 | `processes.messages` |
 | [`processes.wnt_elevation_from_raster`](../wnt/processes/wnt_elevation_from_raster.py) | 1 | 2 | `processes.base`, `processes.messages` |
 | [`processes.wnt_elevation_from_tin`](../wnt/processes/wnt_elevation_from_tin.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.widgets`, `utils.utils_tin` |
+| [`processes.wnt_hydrant_combinations`](../wnt/processes/wnt_hydrant_combinations.py) | 1 | 2 | `processes.base`, `utils.utils_graph` |
 | [`processes.wnt_hydrant_pairs`](../wnt/processes/wnt_hydrant_pairs.py) | 1 | 2 | `processes.base`, `processes.messages` |
 | [`processes.wnt_merge_networks`](../wnt/processes/wnt_merge_networks.py) | 1 | 5 | `processes.base`, `processes.category_sinks`, `processes.messages`, `utils.utils_epanet_model`, `utils.utils_graph` |
 | [`processes.wnt_network_from_epanet`](../wnt/processes/wnt_network_from_epanet.py) | 5 | 5 | `processes.base`, `processes.messages`, `utils.utils_core`, `utils.utils_epanet_model`, `utils.utils_parser` |
@@ -121,6 +128,7 @@ Los módulos con más consumidores directos son `processes.base` (26), `processe
 | [`processes.wnt_network_to_ppno`](../wnt/processes/wnt_network_to_ppno.py) | 1 | 4 | `processes.base`, `processes.messages`, `utils.export_files`, `utils.utils_epanet_model` |
 | [`processes.wnt_network_to_xml`](../wnt/processes/wnt_network_to_xml.py) | 1 | 8 | `processes.base`, `processes.category_sinks`, `processes.messages`, `processes.wnt_network_from_xml`, `processes.wnt_network_to_epanet`, `utils.export_files`, `utils.utils_core`, `utils.utils_epanet_model` |
 | [`processes.wnt_node_degrees`](../wnt/processes/wnt_node_degrees.py) | 1 | 4 | `processes.base`, `processes.messages`, `processes.typed_graph`, `utils.utils_graph` |
+| [`processes.wnt_parallel_links`](../wnt/processes/wnt_parallel_links.py) | 1 | 2 | `processes.base`, `processes.typed_graph` |
 | [`processes.wnt_pipe_properties_to_epanet_scenario`](../wnt/processes/wnt_pipe_properties_to_epanet_scenario.py) | 1 | 1 | `processes.messages` |
 | [`processes.wnt_results_from_epanet`](../wnt/processes/wnt_results_from_epanet.py) | 1 | 5 | `processes.base`, `processes.messages`, `utils.utils_epanet_api`, `utils.utils_epanet_model`, `utils.utils_parser` |
 | [`processes.wnt_split_lines_at_points`](../wnt/processes/wnt_split_lines_at_points.py) | 1 | 2 | `processes.base`, `processes.messages` |
@@ -131,15 +139,15 @@ Los módulos con más consumidores directos son `processes.base` (26), `processe
 
 | Módulo | Entradas | Salidas | Dependencias directas |
 |---|---:|---:|---|
-| [`processes.base`](../wnt/processes/base.py) | 26 | 3 | `processes.messages`, `processes.widgets`, `utils.parameter_rules` |
+| [`processes.base`](../wnt/processes/base.py) | 28 | 3 | `processes.messages`, `processes.widgets`, `utils.parameter_rules` |
 | [`processes.category_sinks`](../wnt/processes/category_sinks.py) | 5 | 3 | `processes.base`, `processes.wnt_network_from_epanet`, `utils.utils_epanet_model` |
 | [`processes.demand_outputs`](../wnt/processes/demand_outputs.py) | 2 | 1 | `processes.base` |
 | [`processes.legacy_layers`](../wnt/processes/legacy_layers.py) | 1 | 5 | `processes.base`, `processes.category_sinks`, `processes.wnt_network_from_epanet`, `utils.utils_core`, `utils.utils_epanet_model` |
 | [`processes.messages`](../wnt/processes/messages.py) | 25 | 0 | — |
-| [`processes.typed_graph`](../wnt/processes/typed_graph.py) | 4 | 3 | `processes.base`, `utils.utils_epanet_model`, `utils.utils_graph` |
+| [`processes.typed_graph`](../wnt/processes/typed_graph.py) | 5 | 4 | `processes.base`, `utils.utils_epanet_model`, `utils.utils_graph`, `utils.utils_network_geometry` |
 | [`processes.widgets`](../wnt/processes/widgets.py) | 4 | 3 | `utils.parameter_rules`, `utils.safe_xml`, `utils.utils_tin` |
 
-### Utilidades (12)
+### Utilidades (13)
 
 | Módulo | Entradas | Salidas | Dependencias directas |
 |---|---:|---:|---|
@@ -151,7 +159,8 @@ Los módulos con más consumidores directos son `processes.base` (26), `processe
 | [`utils.utils_epanet_api`](../wnt/utils/utils_epanet_api.py) | 2 | 0 | — |
 | [`utils.utils_epanet_model`](../wnt/utils/utils_epanet_model.py) | 14 | 2 | `utils.utils_epanet_options`, `utils.utils_parser` |
 | [`utils.utils_epanet_options`](../wnt/utils/utils_epanet_options.py) | 3 | 0 | — |
-| [`utils.utils_graph`](../wnt/utils/utils_graph.py) | 8 | 0 | — |
+| [`utils.utils_graph`](../wnt/utils/utils_graph.py) | 9 | 0 | — |
 | [`utils.utils_landxml`](../wnt/utils/utils_landxml.py) | 1 | 1 | `utils.safe_xml` |
+| [`utils.utils_network_geometry`](../wnt/utils/utils_network_geometry.py) | 1 | 0 | — |
 | [`utils.utils_parser`](../wnt/utils/utils_parser.py) | 6 | 0 | — |
 | [`utils.utils_tin`](../wnt/utils/utils_tin.py) | 3 | 1 | `utils.safe_xml` |

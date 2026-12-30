@@ -35,6 +35,9 @@ class HydrantPairsAlgorithm(WntCoreAlgorithm):
         """
         return HydrantPairsAlgorithm()
 
+    def flags(self):
+        return super().flags() | Qgis.ProcessingAlgorithmFlag.HideFromToolbox
+
     def name(self):
         """
         Returns the unique algorithm name, used for identifying the algorithm.

@@ -212,3 +212,51 @@ def topology_value(value):
         "BRANCHED": "branched",
         "MESHED": "mesh",
     }.get(value, str(value).lower())
+
+def connected_combinations(adjacency, maximum, cancelled=lambda: False):
+    """Grow connected subsets from their smallest vertex without revisiting subsets."""
+    for seed, neighbors in enumerate(adjacency):
+        if cancelled():
+            return
+        if maximum < 2:
+            continue
+        # Branches exclude earlier siblings, so each connected set has one path.
+        frontier = {vertex for vertex in neighbors if vertex > seed}
+        pending = [((seed,), frontier, set())]
+        while pending:
+            if cancelled():
+                return
+            group, frontier, excluded = pending.pop()
+            if len(group) > 1:
+                yield tuple(sorted(group))
+            if len(group) >= maximum:
+                continue
+            remaining = set(frontier)
+            rejected = set(excluded)
+            for vertex in sorted(frontier):
+                remaining.remove(vertex)
+                expanded = group + (vertex,)
+                additions = {v for v in adjacency[vertex] if v > seed}
+                candidates = (remaining | additions).difference(expanded, rejected)
+                pending.append((expanded, candidates, set(rejected)))
+                rejected.add(vertex)
+
+
+def parallel_key(start, end):
+    """Return an orientation-independent pair for a link with two distinct endpoints."""
+    if start is None or end is None:
+        return None
+    start, end = str(start).strip(), str(end).strip()
+    if not start or not end or start == end:
+        return None
+    return tuple(sorted((start, end)))
+
+
+def parallel_groups(endpoints):
+    """Count links by unordered endpoint pair and return stable group identifiers."""
+    import json
+    from collections import Counter
+
+    counts = Counter(key for start, end in endpoints if (key := parallel_key(start, end)) is not None)
+    return {key: (count, json.dumps(key, ensure_ascii=False))
+            for key, count in counts.items() if count > 1}

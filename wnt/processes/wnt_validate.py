@@ -2,6 +2,7 @@
 
 from qgis.PyQt.QtCore import QMetaType
 from qgis.core import (Qgis,
+                       QgsProcessingParameterDistance,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource)
@@ -9,6 +10,7 @@ from .base import (OUTPUT_MODE_NEW, OUTPUT_MODE_UPDATE, OUTPUT_MODE_OPTIONS,
                    WntProcessingAlgorithm, feature_copy,
                    field_index, qfield, update_multiple_layer_fields_and_attributes)
 from ..utils import utils_graph as graph
+from .typed_graph import _geometric_problems, _geometry_label
 from .messages import error, finish, info, message, start
 
 class ValidateAlgorithm(WntProcessingAlgorithm):
@@ -20,6 +22,7 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
     INPUT_NODES = 'INPUT_NODES'
     INPUT_LINES = 'INPUT_LINES'
     OUTPUT_MODE = 'OUTPUT_MODE'
+    GEOMETRY_TOLERANCE = 'GEOMETRY_TOLERANCE'
     OUTPUT_NODES = 'OUTPUT_NODES'
     OUTPUT_LINES = 'OUTPUT_LINES'
 
@@ -117,6 +120,9 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             )
         )
 
+        self.addParameter(QgsProcessingParameterDistance(
+            self.GEOMETRY_TOLERANCE, self.tr('Geometry tolerance (CRS units)'),
+            minValue=0, optional=True))
         from .typed_graph import configure
         configure(self)
 
@@ -155,6 +161,13 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
 
         # VALIDATE
         problems = graph.validate_records(node_ids, links)
+        parallel = graph.parallel_groups((start, end) for _, start, end in links)
+        geometric = _geometric_problems(
+            self, parameters, context, feedback, output_mode == OUTPUT_MODE_UPDATE,
+            {'nodes': nodelay}, {'lines': linklay},
+            {'nodes': node_features, 'lines': link_features}, {'lines'})
+        if feedback.isCanceled():
+            return {}
         start(feedback, self.displayName())
 
         node_problem_messages = {}
@@ -165,7 +178,8 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             if feature['id'] in problems['duplicate nodes']:
                 msg += ' ' if msg else ''
                 msg += 'Duplicated.'
-            node_problem_messages[feature.id()] = msg
+            labels = [_geometry_label(self, label) for label in geometric.get(('nodes', feature.id()), ())]
+            node_problem_messages[feature.id()] = ' '.join(filter(None, [msg, *labels]))
             if ncnt % 100 == 0:
                 feedback.setProgress(50 + 25 * ncnt / nodelay.featureCount())
 
@@ -180,7 +194,10 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             if feature['id'] in problems['loops']:
                 msg += ' ' if msg else ''
                 msg += 'Loop.'
-            link_problem_messages[feature.id()] = msg
+            if graph.parallel_key(feature['start'], feature['end']) in parallel:
+                msg += (' ' if msg else '') + self.tr('Parallel links')
+            labels = [_geometry_label(self, label) for label in geometric.get(('lines', feature.id()), ())]
+            link_problem_messages[feature.id()] = ' '.join(filter(None, [msg, *labels]))
             if lcnt % 100 == 0:
                 feedback.setProgress(75 + 25 * lcnt / linklay.featureCount())
 
@@ -255,6 +272,8 @@ class ValidateAlgorithm(WntProcessingAlgorithm):
             pcnt += len(v)
             info(feedback, k.title(), len(v))
 
+        pcnt = sum(bool(msg) for msg in node_problem_messages.values()) + sum(
+            bool(msg) for msg in link_problem_messages.values())
         if pcnt:
             msg = '{} problems detected. Check the network.'.format(pcnt)
         else:

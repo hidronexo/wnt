@@ -82,6 +82,7 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
     LINK_TYPE_FIELD = 'LINK_TYPE_FIELD'
     ADD_NODE_DEGREE = 'ADD_NODE_DEGREE'
     ADD_LINK_TOPOLOGY = 'ADD_LINK_TOPOLOGY'
+    ADD_PARALLEL_LINKS = 'ADD_PARALLEL_LINKS'
     ELEVATION_SOURCE = 'ELEVATION_SOURCE'
     INPUT_DEM = 'INPUT_DEM'
     INPUT_LANDXML = 'INPUT_LANDXML'
@@ -241,6 +242,8 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
                 defaultValue=False
                 )
             )
+        self.addParameter(QgsProcessingParameterBoolean(
+            self.ADD_PARALLEL_LINKS, self.tr('Add parallel link fields'), defaultValue=False))
         elevation_parameter = QgsProcessingParameterEnum(
             self.ELEVATION_SOURCE, self.tr('Node elevation source'),
             options=[self.tr(option) for option in ELEVATION_OPTIONS],
@@ -529,6 +532,13 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
         if add_link_topology:
             link_fields.append(QgsField("topology", QMetaType.Type.QString))
             link_fields.append(QgsField("zone", QMetaType.Type.Int))
+        add_parallel = (self.ADD_PARALLEL_LINKS in parameters
+                        and self.parameterAsBool(parameters, self.ADD_PARALLEL_LINKS, context))
+        parallel = {}
+        if add_parallel:
+            parallel = graph.parallel_groups((a, b) for _, a, b in link_records)
+            link_fields.append(QgsField('parallel_count', QMetaType.Type.Int))
+            link_fields.append(QgsField('parallel_id', QMetaType.Type.QString))
         used_field_names = set(link_fields.names())
         for source_field in linelayer.fields():
             source_name = source_field.name()
@@ -565,6 +575,8 @@ class NetworkFromLinesAlgorithm(WntProcessingAlgorithm):
             attr = [linkid, start_id, end_id, line_types[lcnt], length]
             if add_link_topology:
                 attr.extend(link_topology[linkid])
+            if add_parallel:
+                attr.extend(parallel.get(graph.parallel_key(start_id, end_id), (1, None)))
             attr.extend(line_attrs[lcnt])
 
             g = QgsFeature(link_fields)
