@@ -21,6 +21,7 @@ from .base import (WntProcessingAlgorithm, missing_fields, numeric_value,
                    require_projected_crs, set_progress)
 from .base import OUTPUT_MODE_NEW, OUTPUT_MODE_OPTIONS, OUTPUT_MODE_UPDATE
 from .demand_outputs import ASSIGNMENT_COUNT, RESERVED_ASSIGNMENT_FIELDS, demand_field_definitions, update_demand_nodes
+from .category_styles import style_category_output
 from .messages import crs as log_crs
 from .messages import error, finish, info, start, warning
 
@@ -355,4 +356,6 @@ class AssignDemandAlgorithm(WntProcessingAlgorithm):
         finish(feedback)
 
         # OUTPUT
+        del assignment_sink
+        style_category_output(context, assignment_id, 'ASSIGNMENTS')
         return {self.OUTPUT_ASSIGNMENTS: assignment_id, self.OUTPUT_NODES: node_id}
