@@ -357,3 +357,98 @@ def test_epanet_and_xml_imports_apply_category_qml(tmp_path):
                 extra = next(layer for layer in context.temporaryLayerStore().mapLayers().values()
                              if layer.name() == 'second_' + category.lower())
                 assert extra.renderer().dump() == reference.renderer().dump()
+
+
+def test_results_join_network_and_write_temporal_1d_mesh(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from qgis.core import QgsMeshLayer, QgsMeshDatasetIndex
+    from wnt.processes.wnt_results_from_epanet import ResultsFromEpanetAlgorithm
+    from wnt.utils.utils_epanet_model import PHYSICAL_SECTIONS
+
+    inp = tmp_path / 'network.inp'
+    inp.write_text('[JUNCTIONS]\nJ 0\n[RESERVOIRS]\nR 30\n'
+                   '[PIPES]\nP R J 100 100 120\n[END]\n', encoding='latin-1')
+    rows = SimpleNamespace(
+        node_rows=[['00:00:00', 'J', 1.0, 10.0, 9.0],
+                   ['00:00:00', 'R', 0.0, 30.0, 30.0],
+                   ['01:00:00', 'J', 2.0, 11.0, 10.0],
+                   ['01:00:00', 'R', 0.0, 30.0, 30.0]],
+        link_rows=[['00:00:00', 'P', 4.0, 2.0, 0.1, 'OPEN', 1.0, 0.0],
+                   ['01:00:00', 'P', 5.0, 2.5, 0.2, 'OPEN', 1.0, 0.0]],
+    )
+    quality = SimpleNamespace(node_rows=[['00:00:00', 'J', 0.1], ['00:00:00', 'R', 0.2],
+                                         ['01:00:00', 'J', 0.3], ['01:00:00', 'R', 0.4]],
+                              link_rows=[['00:00:00', 'P', 0.5], ['01:00:00', 'P', 0.6]])
+    toolkit = SimpleNamespace(constants=SimpleNamespace(max_label_len=31),
+                              read_hydraulic_results=lambda _path: rows,
+                              read_quality_results=lambda _path: quality)
+    monkeypatch.setattr('wnt.processes.wnt_results_from_epanet.EpanetToolkit.from_config', lambda: toolkit)
+    sources = {
+        'JUNCTIONS': layer(True, [['J']]), 'RESERVOIRS': layer(True, [['R']]),
+        'TANKS': layer(True, []), 'PIPES': layer(False, [['P', 'R', 'J', 'PIPE']]),
+        'PUMPS': layer(False, []), 'VALVES': layer(False, []),
+    }
+    algorithm = ResultsFromEpanetAlgorithm()
+    algorithm.initAlgorithm()
+    context = QgsProcessingContext()
+    path = tmp_path / 'results.nc'
+    result = algorithm.processAlgorithm({
+        'INPUT': str(inp), 'RESULT_TYPE': 2, 'OUTPUT_MESH': str(path),
+        **{'INPUT_' + category: source for category, source in sources.items()},
+    }, context, QgsProcessingFeedback())
+    assert all('OUTPUT_' + category in result for category in PHYSICAL_SECTIONS)
+    joined = context.getMapLayer(result['OUTPUT_PIPES_SPATIAL'])
+    assert joined.featureCount() == 2
+    assert [(f['id'], f['time'], f['flow']) for f in joined.getFeatures()] == [
+        ('P', '00:00:00', 4.0), ('P', '01:00:00', 5.0)]
+    assert next(joined.getFeatures()).geometry().asWkt().startswith('LineString')
+    joined_quality = context.getMapLayer(result['OUTPUT_PIPES_SPATIAL_QUALITY'])
+    assert [f['quality'] for f in joined_quality.getFeatures()] == [0.5, 0.6]
+    loaded_mesh = context.getMapLayer(result['OUTPUT_MESH_LAYER'])
+    assert loaded_mesh.crs().authid() == 'EPSG:25830'
+    mesh = QgsMeshLayer(str(path), 'results', 'mdal')
+    assert mesh.isValid()
+    assert mesh.dataProvider().vertexCount() == 2
+    assert mesh.dataProvider().edgeCount() == 1
+    groups = {mesh.dataProvider().datasetGroupMetadata(i).name(): i
+              for i in range(mesh.dataProvider().datasetGroupCount())}
+    assert mesh.dataProvider().datasetCount(groups['hydraulic_edge_flow']) == 2
+    assert mesh.dataProvider().datasetCount(groups['quality_node_quality']) == 2
+    assert mesh.dataProvider().datasetValue(QgsMeshDatasetIndex(groups['hydraulic_edge_flow'], 1), 0).scalar() == 5.0
+    mesh = None
+
+
+
+def test_demand_assignment_style_has_terminal_arrow():
+    from qgis.core import Qgis
+    from wnt.processes.category_styles import STYLE_DIRECTORY, _apply_category_style
+    layer = QgsVectorLayer('LineString?crs=EPSG:25830', 'assignment', 'memory')
+    _apply_category_style(layer, 'ASSIGNMENTS')
+    symbol = layer.renderer().symbol()
+    assert symbol.symbolLayerCount() == 2
+    arrow = symbol.symbolLayer(1)
+    assert arrow.layerType() == 'MarkerLine'
+    assert int(arrow.placement()) == int(Qgis.MarkerLinePlacement.LastVertex)
+    assert (STYLE_DIRECTORY / 'DemandAssignment.qml').is_file()
+
+
+def test_assign_demand_output_uses_arrow_style():
+    from wnt.processes.wnt_assign_demand import AssignDemandAlgorithm
+    from wnt.processes.category_styles import STYLE_DIRECTORY
+    source = QgsVectorLayer('Point?crs=EPSG:25830&field=id:string&field=demand:double', 'source', 'memory')
+    feature = QgsFeature(source.fields())
+    feature.setAttributes(['S', 3.0])
+    feature.setGeometry(QgsGeometry.fromWkt('POINT (0 0)'))
+    assert source.dataProvider().addFeatures([feature])[0]
+    algorithm = AssignDemandAlgorithm()
+    algorithm.initAlgorithm()
+    context = QgsProcessingContext()
+    result = algorithm.processAlgorithm({'INPUT_SOURCE': source, 'FIELDS_SOURCE': ['demand'],
+                                         'INPUT_TARGET': layer(True, [['J']]),
+                                         'OUTPUT_ASSIGNMENTS': 'TEMPORARY_OUTPUT',
+                                         'OUTPUT_NODES': 'TEMPORARY_OUTPUT'},
+                                        context, QgsProcessingFeedback())
+    actual = context.getMapLayer(result['OUTPUT_ASSIGNMENTS'])
+    reference = QgsVectorLayer('LineString?crs=EPSG:25830', 'reference', 'memory')
+    assert reference.loadNamedStyle(str(STYLE_DIRECTORY / 'DemandAssignment.qml'))[1]
+    assert actual.renderer().dump() == reference.renderer().dump()

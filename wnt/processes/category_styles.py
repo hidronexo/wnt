@@ -12,7 +12,7 @@ STYLE_FILES = {
 
 
 def _apply_category_style(layer, category):
-    style_path = STYLE_DIRECTORY / STYLE_FILES[category]
+    style_path = STYLE_DIRECTORY / ('DemandAssignment.qml' if category == 'ASSIGNMENTS' else STYLE_FILES[category])
     if not style_path.is_file():
         raise QgsProcessingException(f'Missing WNT style: {style_path}')
     message, loaded = layer.loadNamedStyle(str(style_path))

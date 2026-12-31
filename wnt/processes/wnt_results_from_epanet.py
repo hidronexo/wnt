@@ -7,6 +7,12 @@ from qgis.core import (QgsFeature,
                        QgsProcessingParameterDefinition,
                        QgsProcessingParameterEnum,
                        QgsProcessingParameterFeatureSink,
+                       QgsProcessingParameterFeatureSource,
+                       QgsProcessingParameterFileDestination,
+                       QgsProcessingException,
+                       QgsMeshLayer,
+                       QgsProcessingContext,
+                       QgsProcessingOutputMapLayer,
                        QgsProcessingParameterFile)
 from .base import WntProcessingAlgorithm
 from .messages import error, finish, info, message, start
@@ -133,6 +139,18 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
                 optional=True
             )
         )
+        for section in PHYSICAL_SECTIONS:
+            self.addParameter(QgsProcessingParameterFeatureSource(
+                'INPUT_' + section, section + ' network layer', optional=True))
+            for suffix in ('', '_QUALITY'):
+                self.addParameter(QgsProcessingParameterFeatureSink(
+                    'OUTPUT_' + section + '_SPATIAL' + suffix,
+                    section + ' spatial ' + ('quality' if suffix else 'hydraulic') + ' results',
+                    optional=True))
+        self.addParameter(QgsProcessingParameterFileDestination(
+            'OUTPUT_MESH', self.tr('Results from EPANET') + ' 1D (UGRID NetCDF)',
+            fileFilter='NetCDF (*.nc)', optional=True))
+        self.addOutput(QgsProcessingOutputMapLayer('OUTPUT_MESH_LAYER', '1D mesh layer'))
         for name in (self.OUTPUT_NODES, self.OUTPUT_LINES, self.OUTPUT_NODE_QUALITY, self.OUTPUT_LINK_QUALITY):
             definition = self.parameterDefinition(name)
             definition.setFlags(definition.flags() | QgsProcessingParameterDefinition.FlagHidden | QgsProcessingParameterDefinition.FlagOptional)
@@ -273,12 +291,19 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
             toolkit = EpanetToolkit.from_config()
             size = toolkit.constants.max_label_len
             result = {}
+            source_layers = {section: self.parameterAsSource(parameters, 'INPUT_' + section, context)
+                             for section in PHYSICAL_SECTIONS if 'INPUT_' + section in parameters}
+            hydraulic_results = quality_results = None
             for quality in (False, True):
                 if selection != self.RESULT_BOTH and quality != (selection == self.RESULT_QUALITY):
                     continue
                 if feedback.isCanceled():
                     return {}
                 rows = toolkit.read_quality_results(path) if quality else toolkit.read_hydraulic_results(path)
+                if quality:
+                    quality_results = rows
+                else:
+                    hydraulic_results = rows
                 sinks = {}
                 for section in PHYSICAL_SECTIONS:
                     fields = self._quality_fields(size) if quality else (
@@ -298,9 +323,72 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
                         feature.setAttributes(row)
                         if not sinks[section].addFeature(feature):
                             error(feedback, 'Could not write result: ' + str(row[1]))
+                sinks.clear()
+                result.update(self._spatial_results(parameters, context, source_layers, lookup, rows, quality, size))
+            if parameters.get('OUTPUT_MESH'):
+                if set(source_layers) != set(PHYSICAL_SECTIONS) or any(source is None for source in source_layers.values()):
+                    raise QgsProcessingException('The 1D mesh requires all six network layers')
+                from ..utils.utils_epanet_mesh import write_result_mesh
+                mesh_path = self.parameterAsFileOutput(parameters, 'OUTPUT_MESH', context)
+                result['OUTPUT_MESH'] = write_result_mesh(mesh_path, source_layers, hydraulic_results, quality_results)
+                mesh_layer = QgsMeshLayer(mesh_path, 'EPANET 1D results', 'mdal')
+                mesh_layer.setCrs(source_layers[PHYSICAL_SECTIONS[0]].sourceCrs())
+                if context is not None:
+                    context.temporaryLayerStore().addMapLayer(mesh_layer)
+                    details = QgsProcessingContext.LayerDetails(mesh_layer.name(), context.project(), 'EPANET results')
+                    context.addLayerToLoadOnCompletion(mesh_layer.id(), details)
+                    result['OUTPUT_MESH_LAYER'] = mesh_layer.id()
             return result
         except (EpanetConfigurationError, EpanetError, OSError, ValueError) as exc:
             error(feedback, str(exc))
+
+    def _spatial_results(self, parameters, context, sources, lookup, results, quality, size):
+        """Copy source geometry and attributes for every result time step."""
+        output = {}
+        node_fields = self._quality_fields(size) if quality else self._hydraulic_node_fields(size)
+        link_fields = self._quality_fields(size) if quality else self._hydraulic_link_fields(size)
+        for section, source in sources.items():
+            if source is None:
+                raise QgsProcessingException('Invalid network layer: ' + section)
+            if 'id' not in source.fields().names():
+                raise QgsProcessingException('Missing id field in ' + section)
+            original = {}
+            for feature in source.getFeatures():
+                key = str(feature['id']).strip()
+                if not key or key in original:
+                    raise QgsProcessingException('Missing or duplicate network ID in ' + section + ': ' + key)
+                original[key] = feature
+            result_fields = node_fields if section in NODE_SECTIONS else link_fields
+            fields = QgsFields(source.fields())
+            existing = set(fields.names())
+            names = []
+            for field in result_fields:
+                if field.name() == 'id':
+                    continue
+                name = field.name() if field.name() not in existing else 'result_' + field.name()
+                while name in existing:
+                    name = 'result_' + name
+                copy = QgsField(field)
+                copy.setName(name)
+                fields.append(copy)
+                existing.add(name)
+                names.append(field.name())
+            key = 'OUTPUT_' + section + '_SPATIAL' + ('_QUALITY' if quality else '')
+            args = dict(parameters)
+            args.setdefault(key, 'TEMPORARY_OUTPUT')
+            sink, output[key] = self.parameterAsSink(args, key, context, fields, source.wkbType(), source.sourceCrs())
+            for row in (results.node_rows if section in NODE_SECTIONS else results.link_rows):
+                if lookup.get((section in NODE_SECTIONS, str(row[1]))) != section:
+                    continue
+                feature = original.get(str(row[1]))
+                if feature is None:
+                    raise QgsProcessingException('Result ID is missing from ' + section + ': ' + str(row[1]))
+                spatial = QgsFeature(fields)
+                spatial.setGeometry(feature.geometry())
+                spatial.setAttributes(feature.attributes() + [row[result_fields.indexFromName(name)] for name in names])
+                if not sink.addFeature(spatial):
+                    raise QgsProcessingException('Could not write spatial results: ' + section)
+        return output
 
     @staticmethod
     def _hydraulic_node_fields(max_label_len):
