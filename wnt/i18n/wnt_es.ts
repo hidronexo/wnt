@@ -939,6 +939,18 @@
             <translation>Formato de salida</translation>
         </message>
         <message>
+            <source>Import mode</source>
+            <translation>Modo de importación</translation>
+        </message>
+        <message>
+            <source>Data table</source>
+            <translation>Tabla de datos</translation>
+        </message>
+        <message>
+            <source>1D mesh</source>
+            <translation>Malla 1D</translation>
+        </message>
+        <message>
             <source>Output mode</source>
             <translation>Modo de salida</translation>
         </message>

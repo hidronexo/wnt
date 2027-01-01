@@ -9,6 +9,7 @@ from qgis.core import (QgsFeature,
                        QgsProcessingParameterFeatureSink,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterFileDestination,
+                       QgsProcessingUtils,
                        QgsProcessingException,
                        QgsMeshLayer,
                        QgsProcessingContext,
@@ -33,6 +34,9 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
     # DEFINE CONSTANTS
     INPUT = 'INPUT'
     RESULT_TYPE = 'RESULT_TYPE'
+    OUTPUT_FORMAT = 'OUTPUT_FORMAT'
+    FORMAT_TWO_LAYERS = 0
+    FORMAT_MESH = 1
     OUTPUT_NODES = 'OUTPUT_NODES'
     OUTPUT_LINES = 'OUTPUT_LINES'
     OUTPUT_NODE_QUALITY = 'OUTPUT_NODE_QUALITY'
@@ -112,6 +116,15 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
             )
         )
 
+        self.addParameter(QgsProcessingParameterEnum(
+            self.OUTPUT_FORMAT, self.tr('Import mode'),
+            options=[self.tr('Data table'), self.tr('1D mesh')], defaultValue=self.FORMAT_TWO_LAYERS))
+        for key, label in (('OUTPUT_RESULT_NODES', self.tr('Node results')),
+                           ('OUTPUT_RESULT_LINKS', self.tr('Link results'))):
+            parameter = QgsProcessingParameterFeatureSink(key, label, optional=True)
+            parameter.setMetadata({'wnt_visible_when': [(self.OUTPUT_FORMAT, (self.FORMAT_TWO_LAYERS,))]})
+            self.addParameter(parameter)
+
         # ADD NODE AND LINK SINKS
         self.addParameter(
             QgsProcessingParameterFeatureSink(
@@ -143,13 +156,17 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
             self.addParameter(QgsProcessingParameterFeatureSource(
                 'INPUT_' + section, section + ' network layer', optional=True))
             for suffix in ('', '_QUALITY'):
-                self.addParameter(QgsProcessingParameterFeatureSink(
+                legacy = QgsProcessingParameterFeatureSink(
                     'OUTPUT_' + section + '_SPATIAL' + suffix,
                     section + ' spatial ' + ('quality' if suffix else 'hydraulic') + ' results',
-                    optional=True))
-        self.addParameter(QgsProcessingParameterFileDestination(
-            'OUTPUT_MESH', self.tr('Results from EPANET') + ' 1D (UGRID NetCDF)',
-            fileFilter='NetCDF (*.nc)', optional=True))
+                    optional=True)
+                legacy.setFlags(legacy.flags() | QgsProcessingParameterDefinition.FlagHidden)
+                self.addParameter(legacy)
+        mesh_output = QgsProcessingParameterFileDestination(
+            'OUTPUT_MESH', self.tr('1D mesh'),
+            fileFilter='NetCDF (*.nc)', optional=True)
+        mesh_output.setMetadata({'wnt_visible_when': [(self.OUTPUT_FORMAT, (self.FORMAT_MESH,))]})
+        self.addParameter(mesh_output)
         self.addOutput(QgsProcessingOutputMapLayer('OUTPUT_MESH_LAYER', '1D mesh layer'))
         for name in (self.OUTPUT_NODES, self.OUTPUT_LINES, self.OUTPUT_NODE_QUALITY, self.OUTPUT_LINK_QUALITY):
             definition = self.parameterDefinition(name)
@@ -161,6 +178,7 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
                     'OUTPUT_' + section + suffix,
                     section + ' — ' + self.tr('Quality results' if quality else 'Hydraulic results'), optional=True)
                 parameter.setMetadata({'wnt_enabled_when': [('RESULT_TYPE', (1, 2) if quality else (0, 2))]})
+                parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagHidden)
                 self.addParameter(parameter)
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -169,8 +187,17 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
         """
 
         legacy_outputs = (self.OUTPUT_NODES, self.OUTPUT_LINES, self.OUTPUT_NODE_QUALITY, self.OUTPUT_LINK_QUALITY)
-        if self.parameterDefinition('OUTPUT_JUNCTIONS') is not None and not any(name in parameters for name in legacy_outputs):
+        old_categories = tuple('OUTPUT_' + section + suffix
+                               for section in PHYSICAL_SECTIONS for suffix in ('', '_QUALITY', '_SPATIAL', '_SPATIAL_QUALITY'))
+        if any(name in parameters for name in legacy_outputs):
+            return self._process_legacy_tables(parameters, context, feedback)
+        if any(name in parameters for name in old_categories) and self.OUTPUT_FORMAT not in parameters:
             return self._process_categories(parameters, context, feedback)
+        if not any('INPUT_' + section in parameters for section in PHYSICAL_SECTIONS) and self.OUTPUT_FORMAT not in parameters:
+            return self._process_legacy_tables(parameters, context, feedback)
+        return self._process_selected(parameters, context, feedback)
+
+    def _process_legacy_tables(self, parameters, context, feedback):
 
         # INPUT
         epanet_file = self.parameterAsFile(parameters, self.INPUT, context)
@@ -276,6 +303,54 @@ class ResultsFromEpanetAlgorithm(WntProcessingAlgorithm):
 
         # OUTPUT
         return result_map
+
+    def _process_selected(self, parameters, context, feedback):
+        """Return either two temporal vector layers or one 1D mesh."""
+        path = self.parameterAsFile(parameters, self.INPUT, context)
+        selection = self.parameterAsEnum(parameters, self.RESULT_TYPE, context)
+        output_format = self.parameterAsEnum(parameters, self.OUTPUT_FORMAT, context)
+        sources = {section: self.parameterAsSource(parameters, 'INPUT_' + section, context)
+                   for section in PHYSICAL_SECTIONS}
+        if any(source is None for source in sources.values()):
+            raise QgsProcessingException('Select all six EPANET network layers')
+        lookup = {}
+        for section in PHYSICAL_SECTIONS:
+            for row in read_sections(path).get(section, []):
+                tokens = parse_tokens(row)
+                if tokens:
+                    key = (section in NODE_SECTIONS, tokens[0])
+                    if key in lookup:
+                        raise QgsProcessingException('Duplicate EPANET ID: ' + tokens[0])
+                    lookup[key] = section
+        try:
+            toolkit = EpanetToolkit.from_config()
+            hydraulic = (toolkit.read_hydraulic_results(path) if selection in
+                         (self.RESULT_HYDRAULIC, self.RESULT_BOTH) else None)
+            quality = (toolkit.read_quality_results(path) if selection in
+                       (self.RESULT_QUALITY, self.RESULT_BOTH) else None)
+        except (EpanetConfigurationError, EpanetError) as exc:
+            raise QgsProcessingException(str(exc)) from exc
+        if feedback.isCanceled():
+            return {}
+        if output_format == self.FORMAT_TWO_LAYERS:
+            from .epanet_result_outputs import write_two_result_layers
+            return write_two_result_layers(self, parameters, context, sources, lookup,
+                                           hydraulic, quality)
+        if output_format != self.FORMAT_MESH:
+            raise QgsProcessingException('Unknown EPANET result output format')
+        from ..utils.utils_epanet_mesh import write_result_mesh
+        mesh_path = (self.parameterAsFileOutput(parameters, 'OUTPUT_MESH', context)
+                     if parameters.get('OUTPUT_MESH') else
+                     QgsProcessingUtils.generateTempFilename('epanet_results.nc', context))
+        result = {'OUTPUT_MESH': write_result_mesh(mesh_path, sources, hydraulic, quality)}
+        mesh_layer = QgsMeshLayer(mesh_path, 'EPANET 1D results', 'mdal')
+        mesh_layer.setCrs(sources[PHYSICAL_SECTIONS[0]].sourceCrs())
+        if context is not None:
+            context.temporaryLayerStore().addMapLayer(mesh_layer)
+            details = QgsProcessingContext.LayerDetails(mesh_layer.name(), context.project(), 'EPANET results')
+            context.addLayerToLoadOnCompletion(mesh_layer.id(), details)
+            result['OUTPUT_MESH_LAYER'] = mesh_layer.id()
+        return result
 
     def _process_categories(self, parameters, context, feedback):
         path = self.parameterAsFile(parameters, self.INPUT, context)

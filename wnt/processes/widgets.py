@@ -62,14 +62,19 @@ class DependencyMixin:
         values = {wrapper.parameterDefinition().name(): wrapper_value(wrapper)
                   for wrapper in self._rule_wrappers}
         for wrapper in self._rule_wrappers:
-            rules = wrapper.parameterDefinition().metadata().get('wnt_enabled_when', [])
-            if not rules:
+            metadata = wrapper.parameterDefinition().metadata()
+            rules = metadata.get('wnt_enabled_when', [])
+            visible_rules = metadata.get('wnt_visible_when', [])
+            if not rules and not visible_rules:
                 continue
             widget = getattr(wrapper, 'widget', None)
             if widget is None and hasattr(wrapper, 'wrappedWidget'):
                 widget = wrapper.wrappedWidget()
             if widget is not None:
-                widget.setEnabled(enabled(rules, values))
+                if rules:
+                    widget.setEnabled(enabled(rules, values))
+                if visible_rules:
+                    widget.setVisible(enabled(visible_rules, values))
 
 
 class ConditionalEnumWidgetWrapper(DependencyMixin, EnumWidgetWrapper):
