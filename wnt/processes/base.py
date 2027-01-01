@@ -373,7 +373,7 @@ class WntProcessingAlgorithm(WntCoreAlgorithm):
         if not any(
             parameter.metadata().get(key)
             for parameter in self.parameterDefinitions()
-            for key in ('wnt_enabled_when', 'landxml_file_parameter', 'line_source_parameter',
+            for key in ('wnt_enabled_when', 'wnt_visible_when', 'landxml_file_parameter', 'line_source_parameter',
                         'epanet_scratch_only', 'epanet_existing_only')
         ):
             return None

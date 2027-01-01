@@ -190,7 +190,7 @@ def test_results_keep_category_and_time_even_when_node_and_link_ids_match(tmp_pa
     algorithm = ResultsFromEpanetAlgorithm()
     algorithm.initAlgorithm()
     context = QgsProcessingContext()
-    result = algorithm.processAlgorithm({'INPUT': str(path), 'RESULT_TYPE': 0}, context, QgsProcessingFeedback())
+    result = algorithm.processAlgorithm({'INPUT': str(path), 'RESULT_TYPE': 0, 'OUTPUT_JUNCTIONS': 'TEMPORARY_OUTPUT'}, context, QgsProcessingFeedback())
     assert len(result) == 6
     for category, identifier in [('JUNCTIONS', 'X'), ('RESERVOIRS', 'R'), ('TANKS', 'T'), ('PIPES', 'X'), ('PUMPS', 'U'), ('VALVES', 'V')]:
         feature = next(context.getMapLayer(result['OUTPUT_' + category]).getFeatures())
@@ -361,7 +361,7 @@ def test_epanet_and_xml_imports_apply_category_qml(tmp_path):
 
 def test_results_join_network_and_write_temporal_1d_mesh(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from qgis.core import QgsMeshLayer, QgsMeshDatasetIndex
+    from qgis.core import QgsMeshLayer, QgsMeshDatasetIndex, QgsProcessingUtils
     from wnt.processes.wnt_results_from_epanet import ResultsFromEpanetAlgorithm
     from wnt.utils.utils_epanet_model import PHYSICAL_SECTIONS
 
@@ -393,17 +393,10 @@ def test_results_join_network_and_write_temporal_1d_mesh(tmp_path, monkeypatch):
     context = QgsProcessingContext()
     path = tmp_path / 'results.nc'
     result = algorithm.processAlgorithm({
-        'INPUT': str(inp), 'RESULT_TYPE': 2, 'OUTPUT_MESH': str(path),
+        'INPUT': str(inp), 'RESULT_TYPE': 2, 'OUTPUT_FORMAT': 1, 'OUTPUT_MESH': str(path),
         **{'INPUT_' + category: source for category, source in sources.items()},
     }, context, QgsProcessingFeedback())
-    assert all('OUTPUT_' + category in result for category in PHYSICAL_SECTIONS)
-    joined = context.getMapLayer(result['OUTPUT_PIPES_SPATIAL'])
-    assert joined.featureCount() == 2
-    assert [(f['id'], f['time'], f['flow']) for f in joined.getFeatures()] == [
-        ('P', '00:00:00', 4.0), ('P', '01:00:00', 5.0)]
-    assert next(joined.getFeatures()).geometry().asWkt().startswith('LineString')
-    joined_quality = context.getMapLayer(result['OUTPUT_PIPES_SPATIAL_QUALITY'])
-    assert [f['quality'] for f in joined_quality.getFeatures()] == [0.5, 0.6]
+    assert set(result) == {'OUTPUT_MESH', 'OUTPUT_MESH_LAYER'}
     loaded_mesh = context.getMapLayer(result['OUTPUT_MESH_LAYER'])
     assert loaded_mesh.crs().authid() == 'EPSG:25830'
     mesh = QgsMeshLayer(str(path), 'results', 'mdal')
@@ -416,6 +409,20 @@ def test_results_join_network_and_write_temporal_1d_mesh(tmp_path, monkeypatch):
     assert mesh.dataProvider().datasetCount(groups['quality_node_quality']) == 2
     assert mesh.dataProvider().datasetValue(QgsMeshDatasetIndex(groups['hydraulic_edge_flow'], 1), 0).scalar() == 5.0
     mesh = None
+    vector_result = algorithm.processAlgorithm({
+        'INPUT': str(inp), 'RESULT_TYPE': 2, 'OUTPUT_FORMAT': 0,
+        **{'INPUT_' + category: source for category, source in sources.items()},
+    }, context, QgsProcessingFeedback())
+    assert set(vector_result) == {'OUTPUT_RESULT_NODES', 'OUTPUT_RESULT_LINKS'}
+    node_layer = QgsProcessingUtils.mapLayerFromString(vector_result['OUTPUT_RESULT_NODES'], context)
+    link_layer = QgsProcessingUtils.mapLayerFromString(vector_result['OUTPUT_RESULT_LINKS'], context)
+    assert node_layer.featureCount() == 4
+    assert link_layer.featureCount() == 2
+    assert node_layer.temporalProperties().isActive()
+    assert link_layer.temporalProperties().isActive()
+    assert node_layer.temporalProperties().startField() == 'result_time'
+    assert next(f for f in node_layer.getFeatures() if f['id'] == 'J' and f['time'] == '01:00:00')['pressure'] == 10.0
+    assert next(f for f in link_layer.getFeatures() if f['time'] == '01:00:00')['flow'] == 5.0
 
 
 
@@ -452,3 +459,25 @@ def test_assign_demand_output_uses_arrow_style():
     reference = QgsVectorLayer('LineString?crs=EPSG:25830', 'reference', 'memory')
     assert reference.loadNamedStyle(str(STYLE_DIRECTORY / 'DemandAssignment.qml'))[1]
     assert actual.renderer().dump() == reference.renderer().dump()
+
+
+def test_epanet_result_dialog_only_shows_selected_outputs():
+    from wnt.processes.wnt_results_from_epanet import ResultsFromEpanetAlgorithm
+    algorithm = ResultsFromEpanetAlgorithm()
+    algorithm.initAlgorithm()
+    dialog = algorithm.createCustomParametersWidget()
+    assert dialog is not None
+    dialog.show()
+    QGIS_APP.processEvents()
+    wrappers = {wrapper.parameterDefinition().name(): wrapper for wrapper in dialog.mainWidget().wrappers()}
+    assert all('OUTPUT_' + section not in wrappers for section in
+               ('JUNCTIONS', 'RESERVOIRS', 'TANKS', 'PIPES', 'PUMPS', 'VALVES'))
+    assert 'OUTPUT_JUNCTIONS_SPATIAL' not in wrappers
+    output_names = ('OUTPUT_RESULT_NODES', 'OUTPUT_RESULT_LINKS', 'OUTPUT_MESH')
+    assert all(name in wrappers for name in output_names)
+    assert [wrappers[name].wrappedWidget().isVisible() for name in output_names] == [True, True, False]
+    wrappers['OUTPUT_FORMAT'].wrappedWidget().setCurrentIndex(1)
+    QGIS_APP.processEvents()
+    assert [wrappers[name].wrappedWidget().isVisible() for name in output_names] == [False, False, True]
+    dialog.close()
+    dialog.deleteLater()

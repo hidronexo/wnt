@@ -62,14 +62,19 @@ class DependencyMixin:
         values = {wrapper.parameterDefinition().name(): wrapper_value(wrapper)
                   for wrapper in self._rule_wrappers}
         for wrapper in self._rule_wrappers:
-            rules = wrapper.parameterDefinition().metadata().get('wnt_enabled_when', [])
-            if not rules:
+            metadata = wrapper.parameterDefinition().metadata()
+            rules = metadata.get('wnt_enabled_when', [])
+            visible_rules = metadata.get('wnt_visible_when', [])
+            if not rules and not visible_rules:
                 continue
             widget = getattr(wrapper, 'widget', None)
             if widget is None and hasattr(wrapper, 'wrappedWidget'):
                 widget = wrapper.wrappedWidget()
             if widget is not None:
-                widget.setEnabled(enabled(rules, values))
+                if rules:
+                    widget.setEnabled(enabled(rules, values))
+                if visible_rules:
+                    widget.setVisible(enabled(visible_rules, values))
 
 
 class ConditionalEnumWidgetWrapper(DependencyMixin, EnumWidgetWrapper):
@@ -262,7 +267,8 @@ def configure_native_panel(panel):
             )
 
     controllers = {controller for settings in metadata.values()
-                   for controller, _ in settings.get('wnt_enabled_when', [])}
+                   for key in ('wnt_enabled_when', 'wnt_visible_when')
+                   for controller, _ in settings.get(key, [])}
     controllers.update(settings['line_source_parameter'] for settings in metadata.values()
                        if 'line_source_parameter' in settings)
 
@@ -288,6 +294,9 @@ def configure_native_panel(panel):
                     values[name] = 0
 
         for name, settings in metadata.items():
+            visible_rules = settings.get('wnt_visible_when')
+            if visible_rules:
+                wrappers[name].wrappedWidget().setVisible(enabled(visible_rules, values))
             rules = settings.get('wnt_enabled_when')
             elevation_mode = settings.get('elevation_mode')
             if rules:
